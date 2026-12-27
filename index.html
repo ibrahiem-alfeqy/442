@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-bg="night">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rHf/8MyMzqumsf2QiW+QhagRQoU2JS4kS9Ro8MkhHNU=' 'sha256-v3uWZf7yGo6pqfxJKmP9M9urPHQdluv9wMJ9QRnLIXU=' 'sha256-WfqQGrQ5Mv15v3hjCywp0iI8QfC3uSqB+zXLVVJK9fk='; style-src 'self' 'unsafe-inline'; img-src 'self' https://r2.thesportsdb.com https://www.thesportsdb.com https://img.thesports.com; connect-src 'self' https://www.thesportsdb.com https://sportscore.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f1e"><meta name="description" content="442 Personal — لوحة متابعة رياضية شخصية"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><title>442 — عالمك الرياضي</title>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rHf/8MyMzqumsf2QiW+QhagRQoU2JS4kS9Ro8MkhHNU=' 'sha256-v3uWZf7yGo6pqfxJKmP9M9urPHQdluv9wMJ9QRnLIXU=' 'sha256-k3yedSXe5VTIAXL+lePjGVqW29PIdkdZiDpcyb/7gIQ=' 'sha256-iwkleh+D6/nBZ0zZYL8PKObBMAw5mxQbq7+ss8Irqo4='; style-src 'self' 'unsafe-inline'; img-src 'self' https://r2.thesportsdb.com https://www.thesportsdb.com https://img.thesports.com; connect-src 'self' https://www.thesportsdb.com https://sportscore.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f1e"><meta name="description" content="442 Personal — لوحة متابعة رياضية شخصية"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><title>442 — عالمك الرياضي</title>
 <script>try{var _t=localStorage.getItem('gm-theme'),_b=localStorage.getItem('gm-bg');if(['midnight','emerald','purple','crimson','gold','teal','sunset','black'].includes(_t))document.documentElement.dataset.theme=_t;if(['plain','night','sunset','pitch'].includes(_b))document.documentElement.dataset.bg=_b}catch(e){}</script>
 <style>
 
@@ -3176,17 +3176,10 @@ document.addEventListener('click',e=>{
  const open=e.target.closest('[data-gm-comp-open]');
  if(open){e.preventDefault();const c=GM_FEATURED_COMPETITIONS.find(x=>x.slug===open.dataset.gmCompOpen);
   if(!c)return;
-  if(gmCompSelected===c.slug){gmCompSelected='';state.league='all';render();gmRenderCompCards();return}
-  gmCompSelected=c.slug;
-  const pool=(typeof gmWorldPool==='function'?gmWorldPool():[]);
-  const mine=pool.filter(g=>{const x=gmFeatByName(g.leagueName);return x&&x.slug===c.slug});
-  if(mine.length){state.league=mine[0].leagueName;state.status='all';
-   document.querySelector('[data-page="matches"]')?.click();render();
-   document.querySelector('#matches')?.scrollIntoView({behavior:'smooth',block:'start'})}
-  else{document.querySelector('[data-page="leagues"]')?.click();
-   if(typeof gmOpenCompetition==='function')gmOpenCompetition('',c.label);
-   toast('لا مباريات لـ'+c.ar+' في بيانات اليوم — فتحت مركز البطولة')}
-  gmRenderCompCards();return}
+  gmCompSelected=c.slug;gmRenderCompCards();
+  if(typeof gmOpenCompPage==='function')gmOpenCompPage(c.label);
+  else if(typeof gmOpenCompetition==='function')gmOpenCompetition('',c.label);
+  return}
 },true);
 const gmCompOrigRender=render;
 render=function(){gmCompOrigRender();try{gmRenderCompCards();gmEnhancePlus()}catch{}};
@@ -3201,4 +3194,269 @@ gmApplyFeaturedOrder();gmApplyHomeSections();
 try{const df=localStorage.getItem('gm-discovery-filter');if(['all','live','teams','leagues','soon'].includes(df)){gm105Filter=df;gm105RenderDiscovery()}}catch{}
 try{gmSetRefreshAll()}catch{}
 </script>
+<style>
+.gm-page-back{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 16px;border-radius:99px;border:1px solid var(--line,#2a3a55);background:var(--card,#121c2e);color:inherit;font-weight:700;cursor:pointer;margin-bottom:12px}
+.gm-team-hero{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:18px 10px}
+.gm-team-hero h3{margin:0;font-size:24px}
+.gm-statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin:12px 0}
+.gm-statgrid .gm-world-stat{text-align:center}
+.gm-teams-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:10px 0}
+.gm-team-cell{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px 10px;border-radius:16px;border:1px solid var(--line,#2a3a55);background:var(--card,#121c2e);color:inherit;cursor:pointer;text-align:center}
+.gm-team-cell b{font-size:13px;line-height:1.35}
+.gm-team-cell small{color:var(--muted,#93a3ba)}
+.gm-team-cell .gm-plus{position:absolute;top:6px;inset-inline-end:6px}
+.match .team{cursor:pointer}
+.standings-table tbody tr{cursor:pointer}
+.gm-league-link{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line,#2a3a55);background:var(--card,#121c2e);color:inherit;font-weight:700;cursor:pointer}
+</style>
+<script>
+/* ===== 442 team page + competition page (tap team / tap competition) ===== */
+let gmViewStack=[],gmCurrentView=null,gmPageToken=0;
+function gmNormTeam(n){return String(n||'').toLowerCase().replace(/\b(fc|sc|cf|afc|club|the)\b/g,'').replace(/[^a-z0-9\u0600-\u06ff ]/g,' ').replace(/\s+/g,' ').trim()}
+function gmSameTeam(a,b){const x=gmNormTeam(a),y=gmNormTeam(b);return !!x&&!!y&&(x===y||x.includes(y)||y.includes(x))}
+function gmBackHTML(){return '<button type="button" class="gm-page-back" data-gm-back="1" aria-label="رجوع">→ رجوع</button>'}
+async function gmLeagueStandings(label,tsdbId){
+ try{return await gmFetchStandingsSS(label)}catch(e){}
+ if(tsdbId){try{const key='gm-table-'+tsdbId+'-current';const c=cacheRead(key);let payload=null,staleAt=null;
+  if(c&&GMCore.cacheState(c,GM_TTL.standings,Date.now())==='fresh')payload=c.data;
+  if(!payload){try{payload=await requestJSON(API+'/lookuptable.php?l='+encodeURIComponent(tsdbId),'thesportsdb');cacheWrite(key,payload,'TheSportsDB')}catch(e){if(c&&c.data){payload=c.data;staleAt=c.at}else throw e}}
+  const b=GMAdapters.thesportsdb.standingsBundle(payload,staleAt||Date.now());
+  if(b.rows.length)return {...b,competition:label,staleAt}}catch(e){}}
+ return null}
+async function gmLeagueScorers(label){try{return await gmFetchScorersSS(label)}catch(e){return null}}
+async function gmResolveTeamId(name){
+ const key='gm-team-id-'+gmNormTeam(name);const c=cacheRead(key);
+ if(c&&c.data&&GMCore.cacheState(c,GM_TTL.entity,Date.now())==='fresh')return c.data;
+ try{const d=await requestJSON(API+'/searchteams.php?t='+encodeURIComponent(name),'thesportsdb');
+  const teams=GMAdapters.thesportsdb.teams(d,Date.now()).filter(t=>gmVisibleTeam(t));
+  const hit=teams.find(t=>gmSameTeam(t.name,name))||teams[0]||null;
+  const data=hit?{id:hit.id,name:hit.name,badge:hit.badge,league:hit.league}:null;
+  cacheWrite(key,data,'TheSportsDB');return data}catch(e){return c?c.data:null}}
+async function gmLeagueEvents(feat){
+ if(!feat||!feat.tsdb)return [];
+ const key='gm-comp-events-'+feat.tsdb;const c=cacheRead(key);
+ if(c&&Array.isArray(c.data)&&GMCore.cacheState(c,GM_TTL.fixtures,Date.now())==='fresh')
+  return c.data.map(e=>fromEvent(e)).filter(gmVisibleGame);
+ const [next,past]=await Promise.allSettled([
+  requestJSON(API+'/eventsnextleague.php?id='+feat.tsdb,'thesportsdb'),
+  requestJSON(API+'/eventspastleague.php?id='+feat.tsdb,'thesportsdb')]);
+ const raw=[...(next.status==='fulfilled'?(next.value.events||[]):[]),
+            ...(past.status==='fulfilled'?(past.value.events||past.value.results||[]):[])];
+ if(raw.length)cacheWrite(key,raw,'TheSportsDB');
+ else if(c&&Array.isArray(c.data))return c.data.map(e=>fromEvent(e)).filter(gmVisibleGame);
+ return raw.map(e=>fromEvent(e)).filter(gmVisibleGame)}
+function gmGroupedMatches(matches,limit){
+ const byDate=new Map();
+ for(const g of matches){const k=g.date||'غير محدد';if(!byDate.has(k))byDate.set(k,[]);byDate.get(k).push(g)}
+ return [...byDate.entries()].slice(0,limit||10).map(([date,list])=>
+  '<div class="gm-round"><h4>'+esc(date)+'</h4><div class="matchlist">'
+  +list.map(card).join('')+'</div></div>').join('')}
+function gmFormDots(formStr,agg){
+ let letters=String(formStr||'').toUpperCase().replace(/[^WDL]/g,'').split('').slice(-5);
+ if(!letters.length&&agg&&agg.form)letters=agg.form.slice(-5);
+ if(!letters.length)return '<span class="sub">غير متاحة من المصدر</span>';
+ return '<span class="formdots" aria-label="الفورمة">'+letters.map(r=>'<span class="fd '+r.toLowerCase()+'">'+({W:'ف',D:'ت',L:'خ'}[r])+'</span>').join('')+'</span>'}
+async function gmRenderTeamPage(args){
+ gmPageToken+=1;const token=gmPageToken;const host=$('#modalContent');if(!host)return;
+ $('#modal').classList.add('show');host.scrollTop=0;
+ host.innerHTML=gmBackHTML()+'<div class="empty">جارٍ تحميل صفحة الفريق…</div>';
+ let name=args.name||'',badge=args.badge||'',league=args.league||'',id=args.id&&/^\d+$/.test(String(args.id))?String(args.id):'';
+ let info=null;
+ if(id){try{const d=await requestJSON(API+'/lookupteam.php?id='+encodeURIComponent(id),'thesportsdb');
+   info=GMAdapters.thesportsdb.teams(d,Date.now())[0]||null}catch(e){}}
+ if(!id&&name){const r=await gmResolveTeamId(name);
+  if(r){id=r.id;badge=badge||r.badge;league=league||r.league;
+   if(id&&!info){try{const d=await requestJSON(API+'/lookupteam.php?id='+encodeURIComponent(id),'thesportsdb');
+     info=GMAdapters.thesportsdb.teams(d,Date.now())[0]||null}catch(e){}}}}
+ if(info){if(!name||gmSameTeam(info.name,name))name=info.name||name;badge=badge||info.badge;
+  if(!league||!gmFeatByName(league))league=[info.league,...String(info.leagues||'').split('·')].map(x=>String(x||'').trim()).find(x=>gmFeatByName(x))||league}
+ if(!league){const g=gmAvailGames().find(g=>gmSameTeam(g.home,name)||gmSameTeam(g.away,name));if(g)league=g.leagueName}
+ const feat=league?gmFeatByName(league):null;
+ const label=feat?feat.label:league;
+ const [standings,scorers,extra]=await Promise.all([
+  feat?gmLeagueStandings(label,feat.tsdb):Promise.resolve(null),
+  feat?gmLeagueScorers(label):Promise.resolve(null),
+  id?gmTeamExtra(id):Promise.resolve({data:{next:null,last:null,squad:[]}})]);
+ if(token!==gmPageToken)return;
+ const row=standings?standings.rows.find(r=>gmSameTeam(r.teamName,name)):null;
+ if(row&&!badge)badge=row.badge||'';
+ const avail=gmTeamGames(name);
+ const merged=[...avail];
+ for(const raw of [extra.data.last,extra.data.next])if(raw){const g=fromEvent(raw);
+  if(gmVisibleGame(g)&&!merged.some(x=>x.date===g.date&&gmSameTeam(x.home,g.home)&&gmSameTeam(x.away,g.away)))merged.push(g)}
+ merged.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.time||'').localeCompare(String(b.time||'')));
+ const upcoming=merged.filter(g=>!['finished','result'].includes(g.status)).slice(0,5);
+ const past=merged.filter(g=>['finished','result'].includes(g.status)).slice(-5).reverse();
+ const agg=gmAgg(name,merged);
+ const teamScorers=scorers?scorers.rows.filter(r=>gmSameTeam(r.team,name)).slice(0,10):[];
+ const stat=(t,v)=>'<div class="gm-world-stat"><small>'+t+'</small><b>'+esc(v===null||v===undefined||v===''?'—':v)+'</b></div>';
+ host.innerHTML=gmBackHTML()
+  +'<div class="gm-team-hero">'+crestHTML(badge,name,'big')+'<h3>'+esc(name)+'</h3>'
+  +(feat?'<button type="button" class="gm-league-link" data-gm-comp-page="'+esc(label)+'">'+gmLeagueBadgeHTML(label,'mini')+esc(feat.ar)+' · '+esc(label)+'</button>'
+        :(league?'<span class="tag">'+esc(league)+'</span>':''))
+  +'<div>'+gmPlusHTML('team',name,{id:id,badge:badge,league:label})+' <span class="sub">متابعة الفريق</span></div></div>'
+  +(row?'<div class="gm-statgrid">'
+     +stat('المركز',row.pos)+stat('النقاط',row.points)+stat('لعب',row.played)
+     +stat('فوز',row.won)+stat('تعادل',row.drawn)+stat('خسارة',row.lost)
+     +stat('له',row.gf)+stat('عليه',row.ga)+stat('الفارق',row.gd)+'</div>'
+     +'<div class="statrow"><span>الفورمة في '+esc(feat?feat.ar:label)+'</span><span>'+gmFormDots(row.form,agg)+'</span></div>'
+     +'<div class="sub">أرقام الجدول من '+(standings.source==='TheSportsDB'?'TheSportsDB':'SportScore (Powered by SportScore)')+(standings.season?' · '+esc(standings.season):'')+staleBadgeHTML(standings.staleAt)+'</div>'
+    :'<div class="empty">'+(feat?'مركز الفريق في جدول '+esc(feat.ar)+' غير متاح في المصدر المجاني حاليًا.':'لا توجد بطولة من بطولاتك المختارة مرتبطة بهذا الفريق في البيانات المتاحة.')+'</div>'
+     +(agg.played?'<div class="statrow"><span>فورمة من المباريات المتاحة</span><span>'+gmFormDots('',agg)+'</span></div>':''))
+  +'<div class="picklabel">المباريات القادمة</div>'
+  +(upcoming.length?upcoming.map(card).join(''):'<div class="empty">لا توجد مباريات قادمة متاحة في المصدر المجاني.</div>')
+  +'<div class="picklabel">آخر النتائج</div>'
+  +(past.length?past.map(card).join(''):'<div class="empty">لا توجد نتائج سابقة متاحة في المصدر المجاني.</div>')
+  +'<div class="picklabel">هدافو الفريق'+(feat?' في '+esc(feat.ar):'')+'</div>'
+  +(teamScorers.length?teamScorers.map(r=>'<div class="statrow"><span>'+photoHTML(r.photo,r.name||'','mini')+esc(r.name||'—')+'</span><span><b>'+esc(r.goals??'—')+'</b> هدف'+(r.assists!==null&&r.assists!==undefined?' · '+esc(r.assists)+' تمريرة حاسمة':'')+'</span></div>').join('')
+     +'<div class="sub">Powered by SportScore</div>'
+    :'<div class="empty">لا يوجد هدافون لهذا الفريق في قائمة البطولة المتاحة من المصدر المجاني.</div>')
+  +'<div class="picklabel">قائمة اللاعبين</div>'
+  +(extra.data.squad&&extra.data.squad.length
+     ?GMAdapters.thesportsdb.squad({player:extra.data.squad},Date.now()).map(p=>'<button class="squadrow squadbtn" data-open-player="'+esc(p.id||'')+'">'+photoHTML(p.photo,p.name,'mini')+'<span class="lu-name">'+esc(p.name||'—')+'</span>'+(p.number?'<span class="lu-num">#'+esc(p.number)+'</span>':'')+'<span class="lu-pos">'+esc(p.position||'')+'</span></button>').join('')
+      +'<div class="sub">الخطة المجانية تعرض حتى 10 لاعبين فقط من TheSportsDB.</div>'
+     :'<div class="empty">قائمة اللاعبين غير متاحة لهذا الفريق في المصدر المجاني.</div>')
+  +(info?'<div class="picklabel">معلومات الفريق</div><div class="panel">'
+     +[['البلد',info.country],['الملعب',info.stadium],['الموقع',info.location],['تأسس',info.formedYear]]
+       .filter(f=>f[1]).map(f=>'<div class="favteam"><b>'+esc(f[0])+'</b><span style="margin-inline-start:auto;color:var(--muted)">'+esc(f[1])+'</span></div>').join('')
+     +'</div>':'')
+  +'<div class="notice">المعروض هو ما أعاده المصدر المجاني فقط؛ لا تُستكمل البيانات الناقصة بالتخمين.</div>';
+ try{gmEnhancePlus()}catch(e){}}
+async function gmRenderCompPage(args){
+ const leagueName=args.name;if(!gmVisibleLeagueName(leagueName))return;
+ const feat=gmFeatByName(leagueName);const label=feat?feat.label:leagueName;
+ const host=$('#compCenter');if(!host)return;
+ gmPageToken+=1;const token=gmPageToken;
+ $('#modal').classList.remove('show');
+ if(typeof gmShowPage==='function')gmShowPage('leagues',false);
+ host.style.display='block';host.dataset.gmCompLeague=label;
+ host.innerHTML=gmBackHTML()+'<div class="empty">جارٍ تحميل صفحة البطولة…</div>';
+ host.scrollIntoView({behavior:'smooth',block:'start'});
+ const [standings,scorers,leagueEvents]=await Promise.all([
+  gmLeagueStandings(label,feat?feat.tsdb:(args.id||'')),
+  gmLeagueScorers(label),
+  gmLeagueEvents(feat)]);
+ if(token!==gmPageToken)return;
+ const rows=standings?standings.rows:[];
+ const map=new Map();
+ for(const g of [...gmCompMatches(leagueName),...gmCompMatches(label),...leagueEvents])
+  map.set((g.date||'')+'|'+g.home+'|'+g.away,g);
+ const matches=[...map.values()].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.time||'').localeCompare(String(b.time||'')));
+ const upcoming=matches.filter(g=>!['finished','result'].includes(g.status));
+ const past=matches.filter(g=>['finished','result'].includes(g.status)).reverse();
+ let teams=rows.map(r=>({name:r.teamName,badge:r.badge,pos:r.pos,points:r.points}));
+ if(!teams.length){const seen=new Map();
+  for(const g of matches){if(!seen.has(g.home))seen.set(g.home,{name:g.home,badge:g.homeBadge});
+   if(!seen.has(g.away))seen.set(g.away,{name:g.away,badge:g.awayBadge})}
+  teams=[...seen.values()].sort((a,b)=>a.name.localeCompare(b.name))}
+ const insights=rows.length?GMEngine.competitionInsights(rows):null;
+ const badge=gmCompBadgeFor(label);
+ host.innerHTML=gmBackHTML()
+  +'<div class="gm-comp-head">'+crestHTML(badge,label,'big')
+  +'<div class="grow"><h3 style="margin:0">'+icon('trophy')+' مركز البطولة · '+esc(feat?feat.ar:label)+'</h3>'
+  +'<div class="gm-meta-line">'+esc(label)+' · الموسم: '+esc((standings&&standings.season)||'الموسم الحالي')
+  +' · المصدر: '+(standings&&standings.source==='TheSportsDB'?'TheSportsDB':'Powered by SportScore')+'</div></div>'
+  +gmPlusHTML('league',label)
+  +'<button class="close" data-close-panel="compCenter">'+icon('x')+'إغلاق</button></div>'
+  +(insights?'<div class="gm-insight">'
+    +'<div class="gm-world-stat"><small>أقوى هجوم</small><b>'+esc(insights.strongestAttack?insights.strongestAttack.team+' · '+insights.strongestAttack.value:'غير متاح')+'</b></div>'
+    +'<div class="gm-world-stat"><small>أقوى دفاع (أقل استقبالًا)</small><b>'+esc(insights.strongestDefense?insights.strongestDefense.team+' · '+insights.strongestDefense.value:'غير متاح')+'</b></div>'
+    +'<div class="gm-world-stat"><small>أكثر الفرق فوزًا</small><b>'+esc(insights.mostWins?insights.mostWins.team+' · '+insights.mostWins.value:'غير متاح')+'</b></div>'
+    +'<div class="gm-world-stat"><small>مجموع أهداف الجدول</small><b>'+esc(insights.totalGoals)+'</b></div></div>':'')
+  +'<div class="picklabel">كل الفرق ('+teams.length+') — اضغط فريقًا لفتح صفحته</div>'
+  +(teams.length?'<div class="gm-teams-grid">'+teams.map(t=>
+     '<div class="gm-team-cell" role="button" tabindex="0" data-gm-team-open="'+esc(t.name)+'" data-gm-team-badge="'+esc(t.badge||'')+'" data-gm-team-league="'+esc(label)+'" aria-label="صفحة '+esc(t.name)+'">'
+     +crestHTML(t.badge,t.name,'lg')+'<b>'+esc(t.name)+'</b>'
+     +(t.pos?'<small>المركز '+esc(t.pos)+' · '+esc(t.points??'—')+' نقطة</small>':'')
+     +gmPlusHTML('team',t.name,{badge:t.badge||'',league:label})+'</div>').join('')+'</div>'
+    :'<div class="empty">قائمة الفرق غير متاحة لهذه البطولة في المصدر المجاني حاليًا.</div>')
+  +'<div class="picklabel">جدول الترتيب الكامل — اضغط صف فريق لفتح صفحته</div>'
+  +(rows.length?gmStandingsHTML(label,rows,{season:(standings&&standings.season)||'الموسم الحالي',
+      source:standings.source,staleAt:standings.staleAt,closeId:'compCenter'})
+    :'<div class="empty">جدول الترتيب غير متاح لهذه البطولة في المصدر المجاني حاليًا.</div>')
+  +'<div class="picklabel">المباريات القادمة</div>'
+  +(upcoming.length?gmGroupedMatches(upcoming,10):'<div class="empty">لا توجد مباريات قادمة متاحة في المصدر المجاني.</div>')
+  +'<div class="picklabel">النتائج السابقة</div>'
+  +(past.length?gmGroupedMatches(past,10):'<div class="empty">لا توجد نتائج سابقة متاحة في المصدر المجاني.</div>')
+  +'<div class="picklabel">الهدافون</div>'
+  +(scorers&&scorers.rows.length?gmScorersHTML(label,scorers.rows,scorers.staleAt)
+    :'<div class="empty">قائمة الهدافين غير متاحة لهذه البطولة في المصدر المجاني حاليًا.</div>');
+ try{gmEnhancePlus()}catch(e){}}
+function gmNavTo(view){
+ if(gmCurrentView)gmViewStack.push(gmCurrentView);
+ else gmViewStack.push({kind:'page',page:(typeof gmCurrentPage!=='undefined'?gmCurrentPage:'home')});
+ gmCurrentView=view;
+ if(view.kind==='team')gmRenderTeamPage(view.args);else gmRenderCompPage(view.args)}
+function gmOpenTeamPage(args){gmNavTo({kind:'team',args:args||{}})}
+function gmOpenCompPage(name,id){if(!gmVisibleLeagueName(name))return;gmNavTo({kind:'comp',args:{name:name,id:id||''}})}
+function gmGoBack(){
+ const prev=gmViewStack.pop();
+ if(!prev){gmCurrentView=null;closeModal();
+  const host=$('#compCenter');if(host&&host.style.display!=='none'){host.style.display='none'}
+  return}
+ if(prev.kind==='page'){gmCurrentView=null;closeModal();
+  if(typeof gmShowPage==='function')gmShowPage(prev.page||'home');return}
+ gmCurrentView=prev;
+ if(prev.kind==='team')gmRenderTeamPage(prev.args);else gmRenderCompPage(prev.args)}
+/* competition entry points now open the full competition page */
+gmOpenCompetition=function(leagueId,leagueName){gmOpenCompPage(leagueName,leagueId)};
+/* team entry points (search / saved / player center) open the full team page */
+const gmOrigOpenEntity=openEntityDetails;
+openEntityDetails=function(type,id){
+ if(type==='team'){gmOpenTeamPage({id:id});return}
+ return gmOrigOpenEntity(type,id)};
+document.addEventListener('click',e=>{
+ if(e.target.closest('#closeModal')){gmCurrentView=null;gmViewStack=[];return}
+ if(e.target.closest('[data-gm-plus],[data-gm105-follow-team],[data-gm105-follow-league],[data-action],[data-remove-team],[data-open-player]'))return;
+ const back=e.target.closest('[data-gm-back]');
+ if(back){e.preventDefault();e.stopPropagation();gmGoBack();return}
+ const compLink=e.target.closest('[data-gm-comp-page]');
+ if(compLink){e.preventDefault();e.stopPropagation();gmOpenCompPage(compLink.dataset.gmCompPage);return}
+ const cell=e.target.closest('[data-gm-team-open]');
+ if(cell){e.preventDefault();e.stopPropagation();
+  gmOpenTeamPage({name:cell.dataset.gmTeamOpen,badge:cell.dataset.gmTeamBadge,league:cell.dataset.gmTeamLeague});return}
+ const teamEl=e.target.closest('.match .team');
+ if(teamEl){const cardEl=teamEl.closest('.match[data-id]');
+  const name=(teamEl.querySelector('.teamname')||{}).textContent||'';
+  const img=teamEl.querySelector('.crest img');
+  let league='';
+  if(cardEl){const g=[...(typeof games!=='undefined'?games:[]),...(typeof liveGames!=='undefined'?liveGames:[]),...gmAvailGames()]
+    .find(x=>x.id===cardEl.dataset.id);if(g)league=g.leagueName}
+  if(name.trim()){e.preventDefault();e.stopPropagation();
+   gmOpenTeamPage({name:name.trim(),badge:img?img.src:'',league:league});return}}
+ const row=e.target.closest('.standings-table tbody tr');
+ if(row){const cells=row.querySelectorAll('td');
+  const isScorers=cells.length===6;
+  const cellEl=isScorers?cells[2]:cells[1];
+  if(cellEl&&(!isScorers||e.target.closest('td')===cells[2])){
+   const plus=cellEl.querySelector('[data-gm-plus-name]');
+   const name=plus?plus.dataset.gmPlusName:cellEl.textContent.replace(/[+−]/g,'').trim();
+   const img=cellEl.querySelector('.crest img');
+   const host=row.closest('#compCenter,#standingsPanel,#scorersPanel');
+   let league=host&&host.dataset?host.dataset.gmCompLeague||'':'';
+   if(!league){const head=host?host.querySelector('h3'):null;
+    const txt=head?head.textContent:'';const f=GM_FEATURED_COMPETITIONS.find(c=>txt.includes(c.label)||txt.includes(c.ar));
+    if(f)league=f.label}
+   if(name){e.preventDefault();e.stopPropagation();
+    gmOpenTeamPage({name:name,badge:img?img.src:'',league:league});return}}}
+ const leagueRow=e.target.closest('#leagueList .league,#leagueDetails .newsitem,.gm105-grouphead');
+ if(leagueRow&&!e.target.closest('button')){
+  const b=leagueRow.querySelector('b,span:not(.sub)');
+  const name=b?b.textContent.trim():'';
+  if(name&&gmVisibleLeagueName(name)){e.preventDefault();e.stopPropagation();gmOpenCompPage(name);return}}
+ const result=e.target.closest('.resultcard');
+ if(result&&!e.target.closest('button')){
+  const compBtn=result.querySelector('[data-comp-name]');
+  const entityBtn=result.querySelector('[data-gm-open-entity]');
+  if(compBtn){e.preventDefault();e.stopPropagation();gmOpenCompPage(compBtn.dataset.compName);return}
+  if(entityBtn&&entityBtn.dataset.gmOpenEntity.startsWith('team:')){
+   e.preventDefault();e.stopPropagation();
+   gmOpenTeamPage({id:entityBtn.dataset.gmOpenEntity.split(':')[1]});return}}
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'){const cell=e.target.closest&&e.target.closest('[data-gm-team-open]');
+  if(cell){e.preventDefault();gmOpenTeamPage({name:cell.dataset.gmTeamOpen,badge:cell.dataset.gmTeamBadge,league:cell.dataset.gmTeamLeague})}}
+});
+</script>
+
 </body></html>
