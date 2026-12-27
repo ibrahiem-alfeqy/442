@@ -1,4 +1,4 @@
-const CACHE = 'goalmax-personal-v10-6';
+const CACHE = 'goalmax-personal-v10-7';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting()));
