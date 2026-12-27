@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-bg="night">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rHf/8MyMzqumsf2QiW+QhagRQoU2JS4kS9Ro8MkhHNU=' 'sha256-3eChr2UOdMGF6cZ84klp5XmiCD/Vwq14y+HJf6gToH0=' 'sha256-vR8MZSCSmjVbPrWkwwWnyk/GF1WDl0n33d+KRgUTl9w='; style-src 'self' 'unsafe-inline'; img-src 'self' https:; connect-src 'self' https://www.thesportsdb.com https://sportscore.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f1e"><meta name="description" content="442 Personal — لوحة متابعة رياضية شخصية"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><title>442 — عالمك الرياضي</title>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rHf/8MyMzqumsf2QiW+QhagRQoU2JS4kS9Ro8MkhHNU=' 'sha256-wmfM5bM08m/leZooTC3oYeBvSCTP4cGIROcpHtRJRgY=' 'sha256-vR8MZSCSmjVbPrWkwwWnyk/GF1WDl0n33d+KRgUTl9w='; style-src 'self' 'unsafe-inline'; img-src 'self' https:; connect-src 'self' https://www.thesportsdb.com https://sportscore.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f1e"><meta name="description" content="442 Personal — لوحة متابعة رياضية شخصية"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><title>442 — عالمك الرياضي</title>
 <script>try{var _t=localStorage.getItem('gm-theme'),_b=localStorage.getItem('gm-bg');if(['midnight','emerald','purple','crimson','gold','teal','sunset','black'].includes(_t))document.documentElement.dataset.theme=_t;if(['plain','night','sunset','pitch'].includes(_b))document.documentElement.dataset.bg=_b}catch(e){}</script>
 <style>
 
@@ -1491,7 +1491,24 @@ let gmSearchTimer=null;$('#matchSearch').oninput=e=>{clearTimeout(gmSearchTimer)
 $('#matchDate').value=state.date;$('#matchDate').onchange=e=>{if(!e.target.value)return;state.date=e.target.value;state.league='all';loadMatches(true)};$('#prevDay').onclick=()=>{state.date=shiftDate(-1);state.league='all';loadMatches(true)};$('#nextDay').onclick=()=>{state.date=shiftDate(1);state.league='all';loadMatches(true)};$('#todayBtn').onclick=()=>{state.date=localDate();state.league='all';loadMatches(true)};setInterval(()=>{if(document.visibilityState==='visible')loadMatches(false)},5*60*1000);
 document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const pg=b.dataset.page;document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));if(pg==='home'||pg==='matches'){document.querySelector('.layout').style.display='grid';document.querySelector('#sports').style.display='flex';document.querySelector('#leagues').style.display='flex';document.querySelector('#statusFilters').style.display='flex';$('#mainTitle').textContent=pg==='matches'?'كل المباريات':(state.date===localDate()?'مباريات اليوم':'مباريات '+state.date);}else{document.querySelector('.layout').style.display='none';document.querySelector('#sports').style.display='none';document.querySelector('#leagues').style.display='none';$('#mainTitle').textContent='';$('#page-'+pg).classList.add('active')}if(pg==='matches')state.status='all';render()};
 $('#standings')?.remove();render();renderSavedTeams();loadMatches();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+/* 442 auto-update: new deploys apply immediately, data preserved */
+(function(){if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return;
+var hadController=!!navigator.serviceWorker.controller,reloading=false;
+try{if(sessionStorage.getItem('gm-just-updated')==='1'){sessionStorage.removeItem('gm-just-updated');setTimeout(function(){if(typeof toast==='function')toast('تم التحديث إلى أحدث نسخة ✓')},700)}}catch(e){}
+navigator.serviceWorker.addEventListener('controllerchange',function(){
+ if(!hadController){hadController=true;return} /* first install claim: no reload */
+ if(reloading)return;
+ try{var last=+sessionStorage.getItem('gm-update-reload-at')||0;if(Date.now()-last<30000)return;sessionStorage.setItem('gm-update-reload-at',String(Date.now()));sessionStorage.setItem('gm-just-updated','1')}catch(e){}
+ reloading=true;location.reload();});
+navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
+ var check=function(){try{var p=reg.update();if(p&&p.catch)p.catch(function(){})}catch(e){}};
+ var poke=function(){if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'})};
+ reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')poke()})});
+ poke();check();
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check()});
+ window.addEventListener('focus',check);window.addEventListener('online',check);
+ setInterval(check,15*60*1000);
+}).catch(function(){});})();
 
 
 /* ===== V9.2 Team & Player Center · V9.3 Personal Calendar · V9.4 Personal Intelligence ===== */

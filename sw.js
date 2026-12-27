@@ -1,7 +1,14 @@
-const CACHE = 'goalmax-personal-v10-7';
+const CACHE = 'goalmax-personal-v10-8';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting()));
+  // cache:'reload' bypasses the HTTP cache so a new deploy is never masked
+  // by a stale index.html; skipWaiting activates the update immediately.
+  event.waitUntil(caches.open(CACHE)
+    .then(cache => cache.addAll(APP_FILES.map(f => new Request(f, {cache: 'reload'}))))
+    .then(() => self.skipWaiting()));
+});
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 self.addEventListener('activate', event => {
   // Only delete our own old caches, never other apps' caches on this origin.
@@ -16,7 +23,7 @@ self.addEventListener('fetch', event => {
     const shell = new URL('./index.html', self.registration.scope).pathname;
     const root = new URL('./', self.registration.scope).pathname;
     const isShell = url.pathname === shell || url.pathname === root;
-    event.respondWith(fetch(event.request).then(response => {
+    event.respondWith(fetch(event.request.url, {cache: 'no-store', credentials: 'same-origin'}).then(response => {
       if (isShell && response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put('./index.html', copy)); }
       return response;
     }).catch(() => caches.match('./index.html')));
@@ -24,8 +31,22 @@ self.addEventListener('fetch', event => {
   }
   const appPaths = APP_FILES.map(f => new URL(f, self.registration.scope).pathname);
   if (!appPaths.includes(url.pathname)) return; // never cache other same-origin paths
-  event.respondWith(caches.match(event.request, {ignoreSearch: true}).then(cached => cached || fetch(event.request).then(response => {
-    if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(url.pathname, copy)); }
-    return response;
-  })));
+  const shellPath = new URL('./index.html', self.registration.scope).pathname;
+  if (url.pathname === shellPath) {
+    // Direct index.html fetch: network-first so updates land immediately.
+    event.respondWith(fetch(event.request.url, {cache: 'no-store', credentials: 'same-origin'}).then(response => {
+      if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put('./index.html', copy)); }
+      return response;
+    }).catch(() => caches.match('./index.html')));
+    return;
+  }
+  // Stale-while-revalidate: serve cache instantly, refresh it in background.
+  event.respondWith(caches.match(event.request, {ignoreSearch: true}).then(cached => {
+    const network = fetch(event.request.url, {cache: 'no-store', credentials: 'same-origin'}).then(response => {
+      if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(url.pathname, copy)); }
+      return response;
+    });
+    if (cached) { event.waitUntil(network.catch(() => {})); return cached; }
+    return network;
+  }));
 });
