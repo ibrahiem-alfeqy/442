@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-bg="night">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rHf/8MyMzqumsf2QiW+QhagRQoU2JS4kS9Ro8MkhHNU=' 'sha256-c/vUNQE5FB2XjkbjkqUpgTzUoaWhwzyQ3X9NGQa+kpk=' 'sha256-dPp4rq/N2OTxqRVa+XHH2izM8SCCjrPXggVLA21Mhls='; style-src 'self' 'unsafe-inline'; img-src 'self' https://r2.thesportsdb.com https://www.thesportsdb.com https://img.thesports.com; connect-src 'self' https://www.thesportsdb.com https://sportscore.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f1e"><meta name="description" content="442 Personal — لوحة متابعة رياضية شخصية"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><title>442 — عالمك الرياضي</title>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rHf/8MyMzqumsf2QiW+QhagRQoU2JS4kS9Ro8MkhHNU=' 'sha256-F8OHToGh8TlGw6FRK5pYh1OgSf4+nTmaOXeOUf1ceV8=' 'sha256-NscmBPp5te1lIfZ/hQvls5CxCjxvpgaT8ojZyFfhZMs='; style-src 'self' 'unsafe-inline'; img-src 'self' https://r2.thesportsdb.com https://www.thesportsdb.com https://img.thesports.com; connect-src 'self' https://www.thesportsdb.com https://sportscore.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f1e"><meta name="description" content="442 Personal — لوحة متابعة رياضية شخصية"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><title>442 — عالمك الرياضي</title>
 <script>try{var _t=localStorage.getItem('gm-theme'),_b=localStorage.getItem('gm-bg');if(['midnight','emerald','purple','crimson','gold','teal','sunset','black'].includes(_t))document.documentElement.dataset.theme=_t;if(['plain','night','sunset','pitch'].includes(_b))document.documentElement.dataset.bg=_b}catch(e){}</script>
 <style>
 
@@ -1041,6 +1041,31 @@ function gmSortLeagueEntries(entries){return [...entries].sort((x,y)=>
  gmFeaturedRank(x[0])-gmFeaturedRank(y[0])||y[1]-x[1]||String(x[0]).localeCompare(String(y[0])))}
 window.GMFeatured={list:GM_FEATURED_COMPETITIONS,of:gmFeaturedCompetition,
  rank:gmFeaturedRank,compare:gmCompareLeagueNames,sortEntries:gmSortLeagueEntries};
+/* Declutter: default shows ONLY the user's 19 featured competitions.
+   Favorites (match/team/league) always stay visible. Toggle in settings:
+   «إظهار كل البطولات» (gm-show-all-competitions, off by default). */
+function gmShowAllCompetitions(){try{return localStorage.getItem('gm-show-all-competitions')==='on'}catch{return false}}
+function gmIsFavoriteGame(g){try{
+ if(!g)return false;
+ if(favorites.includes(g.id))return true;
+ const home=String(g.home||'').toLowerCase(),away=String(g.away||'').toLowerCase();
+ if(favoriteTeams.some(t=>{const n=String(t.name||'').toLowerCase();return n&&(n===home||n===away)}))return true;
+ const league=String(g.leagueName||'').toLowerCase();
+ const feat=gmFeaturedCompetition(g.leagueName);
+ return GMPersonal.favoriteLeagues().some(l=>{
+  const n=String(l.name||'').toLowerCase();
+  if(n&&n===league)return true;
+  const x=feat?gmFeaturedCompetition(l.name):null;
+  return !!(feat&&x&&x.slug===feat.slug)})}catch{return false}}
+function gmVisibleGame(g){return !!g&&(gmShowAllCompetitions()
+ ||!!gmFeaturedCompetition(g.leagueName)||gmIsFavoriteGame(g))}
+function gmVisibleGames(list){return (Array.isArray(list)?list:[]).filter(gmVisibleGame)}
+function gmVisibleLeagueName(name){return gmShowAllCompetitions()
+ ||!!gmFeaturedCompetition(name)
+ ||GMPersonal.favoriteLeagues().some(l=>String(l.name||'').toLowerCase()===String(name||'').toLowerCase())}
+window.GMVisibility={showAll:gmShowAllCompetitions,visibleGame:gmVisibleGame,
+ visibleGames:gmVisibleGames,visibleLeagueName:gmVisibleLeagueName,isFavoriteGame:gmIsFavoriteGame};
+
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* v8.0.3: club crests + player photos. Real source URLs only (https); elegant initials fallback, never a fake crest/photo, never a broken image. */
 function initialsOf(name){const w=String(name||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return '?';const a=(w[0][0]||'');const b=w.length>1?(w[w.length-1][0]||''):'';return (a+b).toUpperCase()}
@@ -1070,8 +1095,8 @@ let gmLiveStarted=false;
 async function loadMatches(force=false,manual=false){const token=++loadToken;if(manual){clearCooldown('thesportsdb');clearCooldown('sportscore')}const firstLive=!gmLiveStarted;gmLiveStarted=true;loadLive(firstLive||manual||(force&&localStorage.getItem('gm-data-saver')!=='on'));isLoading=true;const refresh=$('#refreshBtn');if(refresh)refresh.disabled=true;$('#matches').innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';$('#dataStamp').textContent='جارٍ الاتصال بالمصدر';const chosen=state.sport==='all'?['football','basketball','tennis']:[state.sport];try{const results=await Promise.allSettled(chosen.map(s=>loadSport(s,force)));if(token!==loadToken)return;games=GMCore.dedupeById(results.filter(r=>r.status==='fulfilled').flatMap(r=>r.value.games)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));const staleAt=results.filter(r=>r.status==='fulfilled'&&r.value.stale).map(r=>r.value.at).sort()[0];const failed=results.some(r=>r.status==='rejected');const rateLimited=results.some(r=>(r.status==='rejected'&&r.reason?.code==='RATE_LIMITED')||(r.status==='fulfilled'&&r.value.rateLimited));const okAts=results.filter(r=>r.status==='fulfilled').map(r=>r.value.at).filter(Boolean);lastUpdated=new Date(staleAt||(okAts.length?Math.max(...okAts):Date.now()));if(games.length){$('#dataStamp').innerHTML='آخر تحديث: '+lastUpdated.toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'})+(staleAt?staleBadgeHTML(staleAt):'')+(failed&&!staleAt?'<span class="stalebadge">جزء من البيانات غير محدّث</span>':'');$('#matchDate').value=state.date;$('#dataNotice').textContent=rateLimited?'تجاوزنا حد الطلبات المجانية للمصدر مؤقتًا (429)؛ نعرض آخر بيانات مخزنة إن وجدت، وسنعيد المحاولة تلقائيًا بعد فترة التهدئة.':failed?'تم تحميل جزء من البيانات فقط؛ بعض الرياضات لم تستجب للمصدر.':'المصدر: TheSportsDB (واجهة V1 المجانية) والمباشر من SportScore. التغطية تختلف حسب البطولة.'+(staleAt?' تنبيه: جزء من البيانات مخزّن من '+new Date(staleAt).toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'})+' وقد يكون قديمًا.':'')}else if(!failed){$('#dataStamp').textContent='لا توجد مباريات';$('#dataNotice').textContent='لم يُرجع المصدر مباريات لهذا التاريخ والرياضة. جرّب تاريخًا أو رياضة أخرى.'}else{$('#dataStamp').textContent=rateLimited?'حد الطلبات (429)':'تعذر الاتصال';$('#dataNotice').textContent=rateLimited?'تجاوزنا حد الطلبات المجانية للمصدر مؤقتًا (429). انتظر قليلًا ثم أعد المحاولة؛ لا نعرض مباريات تجريبية.':'تعذر تحميل البيانات من المصدر. تحقق من الإنترنت ثم أعد المحاولة. لا نعرض مباريات تجريبية.'}const nowLive=new Set(games.filter(g=>g.status==='live').map(g=>g.id));if(hasBaseline&&notificationsEnabled&&'Notification' in window&&Notification.permission==='granted'){for(const g of games.filter(x=>x.status==='live'&&!knownLive.has(x.id)).slice(0,3)){new Notification('442 · مباراة مباشرة',{body:`${g.home} ضد ${g.away} · ${g.leagueName}`})}}knownLive=nowLive;hasBaseline=true;render()}catch(err){if(token===loadToken){$('#dataStamp').textContent='خطأ في التحميل';$('#dataNotice').textContent='حدث خطأ غير متوقع أثناء تحميل المباريات.'}}finally{if(token===loadToken){isLoading=false;if(refresh)refresh.disabled=false}}}
 function statusText(g){return g.status==='live'?'مباشر':g.status==='finished'?'انتهت':g.status==='result'?'نتيجة مسجلة':g.status==='postponed'?'مؤجلة':'قادمة'}
 function card(g){return `<article class="match" data-id="${esc(g.id)}" tabindex="0" aria-label="${esc(g.home)} ضد ${esc(g.away)} · ${esc(g.leagueName)} · ${gmNum(g.hs)===null?'':gmNum(g.hs)+' : '+gmNum(g.as)+' · '}${statusText(g)}"><div class="team home"><span class="teamname">${esc(g.home)}</span>${crestHTML(g.homeBadge,g.home)}<button class="star ${favorites.includes(g.id)?'on':''}" data-action="fav" aria-label="${favorites.includes(g.id)?'إزالة':'إضافة'} ${esc(g.home)} ضد ${esc(g.away)} ${favorites.includes(g.id)?'من':'إلى'} المفضلة" aria-pressed="${favorites.includes(g.id)}">${icon('star')}</button></div><div class="score"><strong>${gmNum(g.hs)===null?'–':gmNum(g.hs)} : ${gmNum(g.as)===null?'–':gmNum(g.as)}</strong><small class="${g.status==='live'?'live':''}">${statusText(g)}${liveMinuteHTML(g)}</small></div><div class="team away">${crestHTML(g.awayBadge,g.away)}<span class="teamname">${esc(g.away)}</span></div><div class="match-foot"><span class="mf leaguechip" style="--lc:${leagueColor(g.leagueName)}"><span class="dot"></span>${esc(g.leagueName)}${g.source==='SportScore'?' · SportScore':''}</span>${countdownHTML(g)}<span class="mf">${icon('clock')}${esc(g.time)}${g.venue?' · '+esc(g.venue):''}<button class="sharebtn" data-action="share" aria-label="مشاركة نتيجة ${esc(g.home)} ضد ${esc(g.away)}">${icon('upload')}</button><button class="sharebtn remindbtn ${gmHasReminder(g.id)?'on':''}" data-action="remind" aria-pressed="${gmHasReminder(g.id)}" aria-label="تذكير قبل مباراة ${esc(g.home)} ضد ${esc(g.away)}">${icon('bell')}</button><button class="sharebtn" data-action="open" aria-label="تفاصيل مباراة ${esc(g.home)} ضد ${esc(g.away)}">${icon('chart')}</button></span></div></article>`}
-function filtered(){return games.filter(g=>(state.sport==='all'||g.sport===sportMap[state.sport].toLowerCase())&&(state.league==='all'||g.leagueName===state.league)&&(state.status==='all'||(state.status==='favorites'?favorites.includes(g.id):(state.status==='finished'?(g.status==='finished'||g.status==='result'):g.status===state.status)))&&(`${g.home} ${g.away} ${g.leagueName}`.toLowerCase().includes(state.query.toLowerCase())))}
-let gmShowAllMatches=false;function render(){const arr=filtered();const shown=gmShowAllMatches?arr:arr.slice(0,150);$('#matches').innerHTML=arr.length?shown.map(card).join('')+(arr.length>shown.length?'<div class="empty">عُرضت أول '+shown.length+' من '+arr.length+' مباراة للحفاظ على السلاسة. <button class="actionbtn" data-gm-show-all="1">عرض الكل</button></div>':''):'<div class="empty">لا توجد مباريات متاحة تطابق اختيارك اليوم.</div>';$('#liveCount').textContent=games.filter(g=>g.status==='live').length;$('#favCount').textContent=favoriteTeams.length;const fav=allFavoriteGames();$('#favoriteMatches').innerHTML=fav.map(card).join('')||'<div class="empty">لا توجد مباريات مفضلة ظاهرة في بيانات اليوم. ستظل اختياراتك محفوظة.</div>';const groups={};games.forEach(g=>groups[g.leagueName]=(groups[g.leagueName]||0)+1);const gmLeagueEntries=gmSortLeagueEntries(Object.entries(groups));const gmMissingFeatured=GM_FEATURED_COMPETITIONS.filter(c=>!Object.keys(groups).some(n=>{const f=gmFeaturedCompetition(n);return f&&f.slug===c.slug}));$('#leagueList').innerHTML=(gmLeagueEntries.slice(0,12).map(([n,c])=>`<div class="league" style="border-inline-start-color:${leagueColor(n)}">${crestHTML((games.find(g=>g.leagueName===n)||{}).leagueBadge,n)}<div><b>${esc(n)}</b><small>${c} مباراة اليوم</small></div></div>`).join('')||'<div class="empty">لا توجد بطولات متاحة اليوم.</div>')+(gmMissingFeatured.length?'<div class="sub">بطولات مميزة بلا مباريات في بيانات اليوم: '+gmMissingFeatured.map(c=>esc(c.ar)).join(' · ')+'</div>':'');$('#leagueCount').textContent=Object.keys(groups).length;renderSavedTeams();renderFavWidget();gmRenderWorld();const leagueMeta=new Map();games.forEach(g=>{if(g.leagueId&&!leagueMeta.has(g.leagueName))leagueMeta.set(g.leagueName,{id:g.leagueId,sport:g.sport})});$('#leagueDetails').innerHTML=gmLeagueEntries.map(([n,c])=>{const meta=leagueMeta.get(n);return `<div class="newsitem">${crestHTML((games.find(g=>g.leagueName===n)||{}).leagueBadge,n,'lg')}<div class="grow"><b>${esc(n)}</b><small>${c} مباراة ضمن بيانات التاريخ المحدد</small>${meta&&meta.sport==='soccer'?`<div class="league-actions"><button class="actionbtn" data-standings-id="${esc(meta.id)}" data-standings-name="${esc(n)}">${icon('chart')}عرض جدول الترتيب</button><button class="actionbtn" data-scorers-name="${esc(n)}">${icon('target')}الهدافون</button><button class="actionbtn" data-comp-id="${esc(meta.id)}" data-comp-name="${esc(n)}">${icon('trophy')}مركز البطولة</button></div>`:''}</div></div>`}).join('')||'<div class="empty">لا توجد بيانات بطولات لهذا التاريخ.</div>';$('#leagueDetails').querySelectorAll('[data-standings-id]').forEach(btn=>btn.addEventListener('click',()=>loadStandingsV8(btn.dataset.standingsId,btn.dataset.standingsName)));$('#leagueDetails').querySelectorAll('[data-scorers-name]').forEach(btn=>btn.addEventListener('click',()=>loadTopScorers(btn.dataset.scorersName)));$('#leagueDetails').querySelectorAll('[data-comp-name]').forEach(btn=>btn.addEventListener('click',()=>gmOpenCompetition(btn.dataset.compId,btn.dataset.compName)));const chips=['<button class="'+(state.league==='all'?'active':'')+'" data-league="all"><svg class="ic " aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4.5A2.5 2.5 0 0 0 7 11M17 6h2.5A2.5 2.5 0 0 1 17 11"/></svg>كل البطولات</button>',...gmLeagueEntries.map(([n])=>`<button class="${state.league===n?'active':''}" data-league="${esc(n)}" style="--lc:${leagueColor(n)}"><span class="dot"></span>${esc(n)}</button>`)];$('#leagues').innerHTML=chips.join('');}
+function filtered(){return games.filter(g=>gmVisibleGame(g)&&(state.sport==='all'||g.sport===sportMap[state.sport].toLowerCase())&&(state.league==='all'||g.leagueName===state.league)&&(state.status==='all'||(state.status==='favorites'?favorites.includes(g.id):(state.status==='finished'?(g.status==='finished'||g.status==='result'):g.status===state.status)))&&(`${g.home} ${g.away} ${g.leagueName}`.toLowerCase().includes(state.query.toLowerCase())))}
+let gmShowAllMatches=false;function render(){const arr=filtered();const shown=gmShowAllMatches?arr:arr.slice(0,150);$('#matches').innerHTML=arr.length?shown.map(card).join('')+(arr.length>shown.length?'<div class="empty">عُرضت أول '+shown.length+' من '+arr.length+' مباراة للحفاظ على السلاسة. <button class="actionbtn" data-gm-show-all="1">عرض الكل</button></div>':''):'<div class="empty">لا توجد مباريات متاحة تطابق اختيارك اليوم.</div>';const gmVisibleToday=gmVisibleGames(games);$('#liveCount').textContent=gmVisibleToday.filter(g=>g.status==='live').length+gmVisibleGames(typeof liveGames!=='undefined'?liveGames:[]).filter(g=>g.status==='live'&&!gmVisibleToday.some(x=>x.id===g.id)).length;$('#favCount').textContent=favoriteTeams.length;const fav=allFavoriteGames();$('#favoriteMatches').innerHTML=fav.map(card).join('')||'<div class="empty">لا توجد مباريات مفضلة ظاهرة في بيانات اليوم. ستظل اختياراتك محفوظة.</div>';const groups={};gmVisibleToday.forEach(g=>groups[g.leagueName]=(groups[g.leagueName]||0)+1);const gmLeagueEntries=gmSortLeagueEntries(Object.entries(groups).filter(([n])=>gmVisibleLeagueName(n)));const gmMissingFeatured=GM_FEATURED_COMPETITIONS.filter(c=>!Object.keys(groups).some(n=>{const f=gmFeaturedCompetition(n);return f&&f.slug===c.slug}));$('#leagueList').innerHTML=(gmLeagueEntries.slice(0,12).map(([n,c])=>`<div class="league" style="border-inline-start-color:${leagueColor(n)}">${crestHTML((gmVisibleToday.find(g=>g.leagueName===n)||{}).leagueBadge,n)}<div><b>${esc(n)}</b><small>${c} مباراة اليوم</small></div></div>`).join('')||'<div class="empty">لا توجد بطولات متاحة اليوم.</div>')+(gmMissingFeatured.length?'<div class="sub">بطولات مميزة بلا مباريات في بيانات اليوم: '+gmMissingFeatured.map(c=>esc(c.ar)).join(' · ')+'</div>':'');$('#leagueCount').textContent=gmLeagueEntries.length;renderSavedTeams();renderFavWidget();gmRenderWorld();const leagueMeta=new Map();gmVisibleToday.forEach(g=>{if(g.leagueId&&!leagueMeta.has(g.leagueName))leagueMeta.set(g.leagueName,{id:g.leagueId,sport:g.sport})});$('#leagueDetails').innerHTML=gmLeagueEntries.map(([n,c])=>{const meta=leagueMeta.get(n);return `<div class="newsitem">${crestHTML((gmVisibleToday.find(g=>g.leagueName===n)||{}).leagueBadge,n,'lg')}<div class="grow"><b>${esc(n)}</b><small>${c} مباراة ضمن بيانات التاريخ المحدد</small>${meta&&meta.sport==='soccer'?`<div class="league-actions"><button class="actionbtn" data-standings-id="${esc(meta.id)}" data-standings-name="${esc(n)}">${icon('chart')}عرض جدول الترتيب</button><button class="actionbtn" data-scorers-name="${esc(n)}">${icon('target')}الهدافون</button><button class="actionbtn" data-comp-id="${esc(meta.id)}" data-comp-name="${esc(n)}">${icon('trophy')}مركز البطولة</button></div>`:''}</div></div>`}).join('')||'<div class="empty">لا توجد بيانات بطولات لهذا التاريخ.</div>';$('#leagueDetails').querySelectorAll('[data-standings-id]').forEach(btn=>btn.addEventListener('click',()=>loadStandingsV8(btn.dataset.standingsId,btn.dataset.standingsName)));$('#leagueDetails').querySelectorAll('[data-scorers-name]').forEach(btn=>btn.addEventListener('click',()=>loadTopScorers(btn.dataset.scorersName)));$('#leagueDetails').querySelectorAll('[data-comp-name]').forEach(btn=>btn.addEventListener('click',()=>gmOpenCompetition(btn.dataset.compId,btn.dataset.compName)));const chips=['<button class="'+(state.league==='all'?'active':'')+'" data-league="all"><svg class="ic " aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4.5A2.5 2.5 0 0 0 7 11M17 6h2.5A2.5 2.5 0 0 1 17 11"/></svg>كل البطولات</button>',...gmLeagueEntries.map(([n])=>`<button class="${state.league===n?'active':''}" data-league="${esc(n)}" style="--lc:${leagueColor(n)}"><span class="dot"></span>${esc(n)}</button>`)];$('#leagues').innerHTML=chips.join('');}
 function toggleFav(id){const adding=!favorites.includes(id);favorites=adding?[...favorites,id]:favorites.filter(x=>x!==id);localStorage.setItem('gm-favs',JSON.stringify(favorites));
  try{const snaps=favSnapshots();if(adding){const g=liveGames.find(x=>x.id===id)||games.find(x=>x.id===id);if(g&&g.source==='SportScore')snaps[id]=g}else delete snaps[id];localStorage.setItem('gm-fav-ss',JSON.stringify(snaps))}catch{}
  render();renderLive();toast('تم تحديث المفضلة')}
@@ -1185,7 +1210,7 @@ function exportPersonalData(){const favoriteEvents=new Map();for(let i=0;i<local
   favoriteEvents:[...favoriteEvents.values()],
   favoriteSportScoreMatches:Object.values(favSnapshots()).map(gmSanitizeGame).filter(g=>g&&favorites.includes(g.id)),
   goalLedger:goalLedger(),
-  settings:{language:localStorage.getItem('gm-language')||'ar',notifications:localStorage.getItem('gm-notifications')||'off',compact:localStorage.getItem('gm-compact')||'off',theme:localStorage.getItem('gm-theme')||'midnight',bg:localStorage.getItem('gm-bg')||'night','gm-goal-alert':localStorage.getItem('gm-goal-alert')||'on','gm-data-saver':localStorage.getItem('gm-data-saver')||'off','gm-big-score':localStorage.getItem('gm-big-score')||'off','gm-auto-night':localStorage.getItem('gm-auto-night')||'off','gm-cal-notify':localStorage.getItem('gm-cal-notify')||'off','gm-smart-notify':localStorage.getItem('gm-smart-notify')||'on','gm-kickoff-alert':localStorage.getItem('gm-kickoff-alert')||'on','gm-world-filter':localStorage.getItem('gm-world-filter')||'all'}};
+  settings:{language:localStorage.getItem('gm-language')||'ar',notifications:localStorage.getItem('gm-notifications')||'off',compact:localStorage.getItem('gm-compact')||'off',theme:localStorage.getItem('gm-theme')||'midnight',bg:localStorage.getItem('gm-bg')||'night','gm-goal-alert':localStorage.getItem('gm-goal-alert')||'on','gm-data-saver':localStorage.getItem('gm-data-saver')||'off','gm-show-all-competitions':localStorage.getItem('gm-show-all-competitions')||'off','gm-big-score':localStorage.getItem('gm-big-score')||'off','gm-auto-night':localStorage.getItem('gm-auto-night')||'off','gm-cal-notify':localStorage.getItem('gm-cal-notify')||'off','gm-smart-notify':localStorage.getItem('gm-smart-notify')||'on','gm-kickoff-alert':localStorage.getItem('gm-kickoff-alert')||'on','gm-world-filter':localStorage.getItem('gm-world-filter')||'all'}};
  window.__gmLastExport=payload;const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='442-backup-v10.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('تم تجهيز ملف النسخ الاحتياطي')}
 async function importPersonalData(file){try{if(!file||file.size>5*1024*1024)throw new Error('حجم الملف غير صالح');const text=await file.text();
  {let depth=0,inStr=false,escCh=false;for(const ch of text){if(inStr){if(escCh)escCh=false;else if(ch==='\\')escCh=true;else if(ch==='"')inStr=false;continue}
@@ -1201,7 +1226,7 @@ async function importPersonalData(file){try{if(!file||file.size>5*1024*1024)thro
  writes['gm-fav-leagues']=JSON.stringify(gmSanitizeLeagues([...GMPersonal.favoriteLeagues(),...(Array.isArray(raw.favoriteLeagues)?raw.favoriteLeagues:[])]));
  writes['gm-fav-players']=JSON.stringify(gmSanitizePlayers([...GMPersonal.favoritePlayers(),...(Array.isArray(raw.favoritePlayers)?raw.favoritePlayers:[])]));
  writes['gm-fav-ss']=JSON.stringify(snaps);writes['gm-reminders']=JSON.stringify(cleanReminders);writes['gm-history']=JSON.stringify(cleanHistory);writes['gm-favs']=JSON.stringify(mergedFavorites);writes['gm-fav-teams']=JSON.stringify(teamMerge.merged);
- if(raw.settings){if(['ar','en'].includes(raw.settings.language))writes['gm-language']=raw.settings.language;if(['on','off'].includes(raw.settings.notifications))writes['gm-notifications']=raw.settings.notifications;if(['on','off'].includes(raw.settings.compact))writes['gm-compact']=raw.settings.compact;for(const k of ['gm-goal-alert','gm-data-saver','gm-big-score','gm-auto-night','gm-cal-notify','gm-smart-notify','gm-kickoff-alert'])if(['on','off'].includes(raw.settings[k]))writes[k]=raw.settings[k];if(GM_THEMES.includes(raw.settings.theme))writes['gm-theme']=raw.settings.theme;if(GM_BGS.includes(raw.settings.bg))writes['gm-bg']=raw.settings.bg;if(['all','teams','leagues','live'].includes(raw.settings['gm-world-filter']))writes['gm-world-filter']=raw.settings['gm-world-filter']}
+ if(raw.settings){if(['ar','en'].includes(raw.settings.language))writes['gm-language']=raw.settings.language;if(['on','off'].includes(raw.settings.notifications))writes['gm-notifications']=raw.settings.notifications;if(['on','off'].includes(raw.settings.compact))writes['gm-compact']=raw.settings.compact;for(const k of ['gm-goal-alert','gm-data-saver','gm-show-all-competitions','gm-big-score','gm-auto-night','gm-cal-notify','gm-smart-notify','gm-kickoff-alert'])if(['on','off'].includes(raw.settings[k]))writes[k]=raw.settings[k];if(GM_THEMES.includes(raw.settings.theme))writes['gm-theme']=raw.settings.theme;if(GM_BGS.includes(raw.settings.bg))writes['gm-bg']=raw.settings.bg;if(['all','teams','leagues','live'].includes(raw.settings['gm-world-filter']))writes['gm-world-filter']=raw.settings['gm-world-filter']}
  const prior={};for(const key of Object.keys(writes))prior[key]=localStorage.getItem(key);
  try{for(const [key,value] of Object.entries(writes))localStorage.setItem(key,value)}
  catch(writeErr){for(const [key,value] of Object.entries(prior)){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}}throw writeErr}
@@ -1281,15 +1306,15 @@ async function loadLive(force=false){
  if(hasBaselineSS&&notificationsEnabled&&'Notification' in window&&Notification.permission==='granted'){
   for(const g of liveGames.filter(x=>!knownLiveSS.has(x.id)).slice(0,3))new Notification('442 · مباراة مباشرة',{body:`${g.home} ضد ${g.away} · ${g.leagueName}`});
  }
- detectGoals(liveGames);knownLiveSS=nowLive;hasBaselineSS=true;const lc=$('#liveCount');if(lc)lc.textContent=liveGames.length;renderLive();
+ detectGoals(liveGames);knownLiveSS=nowLive;hasBaselineSS=true;const lc=$('#liveCount');if(lc)lc.textContent=gmVisibleGames(liveGames).length;renderLive();
 }
 function renderLive(){
  const section=$('#liveSection');if(!section||section.style.display==='none')return;
  const q=state.query.toLowerCase();
- const arr=liveGames.filter(g=>!q||(`${g.home} ${g.away} ${g.leagueName}`.toLowerCase().includes(q)));
- $('#liveMatches').innerHTML=arr.length?arr.map(card).join(''):'<div class="empty">لا توجد مباريات كرة قدم مباشرة الآن وفق SportScore.</div>';
+ const arr=liveGames.filter(g=>gmVisibleGame(g)&&(!q||(`${g.home} ${g.away} ${g.leagueName}`.toLowerCase().includes(q))));
+ $('#liveMatches').innerHTML=arr.length?arr.map(card).join(''):'<div class="empty">لا مباريات مباشرة الآن من بطولاتك المميزة أو مفضلتك.</div>';
  gmRenderWorld();
- $('#liveStamp').innerHTML=liveGames.length+' مباراة مباشرة'+(liveRateLimited?'<span class="stalebadge">تجاوزنا حد الطلبات المجانية (429) — آخر بيانات مخزنة</span>':'')+(liveStaleAt?'<span class="stalebadge">بيانات مخزنة من '+new Date(liveStaleAt).toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'})+' — قد تكون قديمة</span>':'');
+ $('#liveStamp').innerHTML=arr.length+' مباراة مباشرة'+(gmShowAllCompetitions()?'':' من بطولاتك')+(liveRateLimited?'<span class="stalebadge">تجاوزنا حد الطلبات المجانية (429) — آخر بيانات مخزنة</span>':'')+(liveStaleAt?'<span class="stalebadge">بيانات مخزنة من '+new Date(liveStaleAt).toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'})+' — قد تكون قديمة</span>':'');
 }
 async function gmFetchStandingsSS(leagueName){
  const slug=GMCore.slugify(leagueName);const key='gm-ss-table-'+slug;const c=cacheRead(key);
@@ -1976,7 +2001,7 @@ function gmWorldPool(){
  const seen=new Set(),out=[];
  for(const g of [...(typeof liveGames!=='undefined'?liveGames:[]),...games]){
   if(!g||!g.id||seen.has(g.id))continue;seen.add(g.id);out.push(g)}
- return out}
+ return gmVisibleGames(out)}
 function gmWorldBuckets(pool,profile){
  const today=localDate(),now=Date.now();
  const buckets={live:[],today:[],upcoming:[],finished:[]};
@@ -2043,7 +2068,7 @@ function gmRenderWorld(){
  const defs=[['live','مباشر الآن'],['today','اليوم'],['upcoming','القادمة'],['finished','انتهت']];
  let html='';
  for(const [key,label] of defs){
-  const list=buckets[key].filter(pass).slice(0,10);
+  const list=buckets[key].filter(pass).slice(0,gmShowAllCompetitions()?10:5);
   if(!list.length)continue;
   html+='<section class="gm-world-sec" data-gm-world-section="'+key+'">'
    +'<div class="section-head"><h3>'+label+'</h3><span class="sub">'+buckets[key].filter(pass).length+' مباراة</span></div>'
@@ -2566,7 +2591,7 @@ window.GMDiscovery=GMDiscovery;window.GMReports=GMReports;
 let gm105Filter='all';
 let gm105View=localStorage.getItem('gm-view-mode')==='time'?'time':'grouped';
 let gm105LiveOnly=localStorage.getItem('gm-live-only')==='on';
-function gm105Pool(){try{return gmAvailGames()}catch{return gmWorldPool()}}
+function gm105Pool(){try{return gmVisibleGames(gmAvailGames())}catch{return gmWorldPool()}}
 function gm105RenderDiscovery(){
  const host=$('#gmDiscoveryList');if(!host)return;
  const profile=GMPersonal.profile();
@@ -2579,7 +2604,7 @@ function gm105Grouped(){
  const host=$('#matches');if(!host)return;
  let arr=filtered();
  if(gm105LiveOnly)arr=arr.filter(g=>g.status==='live');
- const shown=(typeof gmShowAllMatches!=='undefined'&&gmShowAllMatches)?arr:arr.slice(0,150);
+ const shown=(typeof gmShowAllMatches!=='undefined'&&gmShowAllMatches)?arr:arr.slice(0,gmShowAllCompetitions()?150:30);
  const note=arr.length>shown.length?'<div class="empty">عُرضت أول '+shown.length+' من '+arr.length+' مباراة للحفاظ على السلاسة. <button class="actionbtn" data-gm-show-all="1">عرض الكل</button></div>':'';
  if(!arr.length){host.innerHTML='<div class="empty">'+(gm105LiveOnly?'لا مباريات مباشرة الآن في بياناتك المحملة.':'لا توجد مباريات متاحة تطابق اختيارك.')+'</div>';return}
  if(gm105View==='time'){
@@ -2646,8 +2671,9 @@ function gm105RenderSearchHome(){
  const leagues=[...new Set(pool.map(g=>g.leagueName).filter(Boolean))].sort(gmCompareLeagueNames).slice(0,6),teams=countBy(g=>[g.home,g.away]);
  const players=GMPersonal.favoritePlayers().map(p=>p.name).slice(0,6);
  const col=(title,list,kind)=>'<div><h4>'+title+'</h4>'+(list.length?list.map(n=>'<span class="gm-searchrow">'+(kind==='league'&&typeof gmLeagueBadgeHTML==='function'?gmLeagueBadgeHTML(n,'mini'):'')+'<button data-gm105-search-q="'+esc(n)+'">'+esc(n)+'</button>'+(kind&&typeof gmPlusHTML==='function'?gmPlusHTML(kind,n):'')+'</span>').join(''):'<div class="sub">غير متاح بعد</div>')+'</div>';
+ const gmRecentVisible=gm105Recent().filter(q=>gmShowAllCompetitions()||gmVisibleLeagueName(q)||pool.some(g=>(g.home+' '+g.away+' '+g.leagueName).toLowerCase().includes(q.toLowerCase()))||favoriteTeams.some(t=>String(t.name).toLowerCase()===q.toLowerCase()));
  host.innerHTML='<div class="picklabel">بحث حديث</div>'
-  +(gm105Recent().length?'<div class="gm105-chiprow">'+gm105Recent().map(q=>'<button data-gm105-search-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>':'<div class="sub">لا عمليات بحث حديثة بعد.</div>')
+  +(gmRecentVisible.length?'<div class="gm105-chiprow">'+gmRecentVisible.map(q=>'<button data-gm105-search-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>':'<div class="sub">لا عمليات بحث حديثة بعد.</div>')
   +'<div class="picklabel">شائع في بياناتك</div><div class="gm105-cols">'+col('بطولات',leagues,'league')+col('فرق',teams,'team')+col('لاعبون تتابعهم',players)+'</div>';
 }
 /* onboarding 2-step */
@@ -2659,6 +2685,7 @@ function gm105OnboardOptions(){
   if(g.away&&!teams.has(g.away))teams.set(g.away,{name:g.away,badge:g.awayBadge,league:g.leagueName});
   if(g.leagueName&&!leagues.has(g.leagueName))leagues.set(g.leagueName,{name:g.leagueName,badge:g.leagueBadge});
  }
+ for(const t of favoriteTeams){if(t.name&&!teams.has(t.name))teams.set(t.name,{name:t.name,badge:t.badge||'',league:t.league||''})}
  for(const c of GM_FEATURED_COMPETITIONS){if(![...leagues.keys()].some(n=>{const f=gmFeaturedCompetition(n);return f&&f.slug===c.slug}))leagues.set(c.label,{name:c.label,badge:(typeof gmCompBadgeFor==='function'?gmCompBadgeFor(c.label):c.badge)||''})}return {teams:[...teams.values()].slice(0,24),leagues:[...leagues.values()].sort((a,b)=>gmCompareLeagueNames(a.name,b.name))};
 }
 function gm105RenderOnboard(){
@@ -2813,14 +2840,14 @@ if(gm105SearchBtn)gm105SearchBtn.addEventListener('click',()=>{
 gm105AfterRender();
 
 /* ===== 442 settings panel: control everything, persisted, immediate ===== */
-Object.assign(GM_EN,{'الضبط':'Settings','حسابي والضبط':'My account & settings'});
+Object.assign(GM_EN,{'الضبط':'Settings','حسابي والضبط':'My account & settings','إظهار كل البطولات':'Show all competitions','البطولات المعروضة':'Competitions shown'});
 const GM_SET_DEFAULT_ON=['gm-goal-alert','gm-smart-notify','gm-kickoff-alert'];
 function gmSetOn(key){const v=localStorage.getItem(key);return GM_SET_DEFAULT_ON.includes(key)?v!=='off':v==='on'}
 function gmSetToggleHTML(key,label){const on=gmSetOn(key);return '<div class="gm-set-row"><span>'+esc(label)+'</span><button class="themebtn'+(on?' on':'')+'" data-gm-set-toggle="'+key+'" aria-pressed="'+on+'">'+(on?'مفعّل':'متوقف')+'</button></div>'}
 function gmSetSelHTML(key,label,opts,cur){return '<div class="gm-set-row"><span>'+esc(label)+'</span><select class="gm-set-sel" data-gm-set-sel="'+key+'" aria-label="'+esc(label)+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></div>'}
 function gmHomeSections(){try{const v=JSON.parse(localStorage.getItem('gm-home-sections')||'{}');return v&&typeof v==='object'?v:{}}catch{return {}}}
 const GM_HOME_SECTIONS=[['hero','البانر الرئيسي',()=>document.querySelector('.hero')],['world','عالم كرة القدم الخاص بي',()=>$('#gmWorld')],['discovery','الاكتشاف الذكي',()=>$('#gmDiscovery')],['fav','ودجت المفضلة',()=>$('#favWidget')],['live','المباريات المباشرة',()=>$('#liveSection')],['matches','قائمة المباريات',()=>$('#matches')?.closest('section')],['sidebar','أبرز البطولات والأخبار',()=>document.querySelector('.sidegrid')]];
-function gmApplyHomeSections(){const cfg=gmHomeSections();for(const [k,,fn] of GM_HOME_SECTIONS){const el=fn();if(el)el.style.display=cfg[k]===false?'none':''}}
+const GM_HOME_DEFAULT_OFF=['hero','discovery','sidebar'];function gmHomeSectionOn(k){const cfg=gmHomeSections();return cfg[k]!==undefined?cfg[k]!==false:!GM_HOME_DEFAULT_OFF.includes(k)}function gmApplyHomeSections(){for(const [k,,fn] of GM_HOME_SECTIONS){const el=fn();if(el)el.style.display=gmHomeSectionOn(k)?'':'none'}}
 function gmApplyFeaturedOrder(){try{const order=JSON.parse(localStorage.getItem('gm-featured-order')||'[]');if(!Array.isArray(order)||!order.length)return;GM_FEATURED_COMPETITIONS.sort((a,b)=>{const ia=order.indexOf(a.slug),ib=order.indexOf(b.slug);return (ia<0?999:ia)-(ib<0?999:ib)})}catch{}}
 function gmSetRefreshAll(){try{render()}catch{}try{renderLive()}catch{}try{gmRenderWorld()}catch{}try{gm105RenderDiscovery()}catch{}try{gm105Grouped()}catch{}try{renderSavedTeams()}catch{}try{gmRenderReminders()}catch{}try{updateStorageInfo()}catch{}}
 function gmSettingsHTML(){
@@ -2845,7 +2872,7 @@ function gmSettingsHTML(){
  +gmSetToggleHTML('gm-smart-notify','تنبيهات ذكية')+gmSetToggleHTML('gm-goal-alert','تنبيه هدف المفضلة')+gmSetToggleHTML('gm-kickoff-alert','تنبيه انطلاق مبارياتي')+gmSetToggleHTML('gm-cal-notify','تنبيهات التقويم')
  +gmSetSelHTML('gm-reminder-lead','التذكير قبل المباراة بـ',[[5,'5 دقائق'],[15,'15 دقيقة'],[30,'30 دقيقة'],[60,'ساعة']],localStorage.getItem('gm-reminder-lead')||'15')
  +'<div class="sub">إشعارات محلية أثناء فتح التطبيق فقط؛ لا Push في الخلفية بدون سيرفر.</div></div>'
- +'<div class="gm-set-sec"><h4>البيانات والتحديث</h4>'+gmSetToggleHTML('gm-data-saver','توفير البيانات')
+ +'<div class="gm-set-sec"><h4>البطولات المعروضة</h4>'+gmSetToggleHTML('gm-show-all-competitions','إظهار كل البطولات')+'<div class="sub">متوقف: تظهر بطولاتك المميزة الـ19 ومفضلتك فقط، وتختفي مباريات الدول التي لم تطلبها. مفعّل: تظهر كل البطولات من المصدر.</div></div>'+'<div class="gm-set-sec"><h4>البيانات والتحديث</h4>'+gmSetToggleHTML('gm-data-saver','توفير البيانات')
  +gmSetSelHTML('gm-live-refresh-sec','تحديث المباشر كل',[[0,'متوقف'],[30,'30 ثانية'],[60,'دقيقة'],[120,'دقيقتين'],[300,'5 دقائق']],localStorage.getItem('gm-live-refresh-sec')||'60')
  +gmSetSelHTML('gm-refresh-min','تحديث المباريات تلقائيًا كل',[[0,'متوقف'],[1,'دقيقة'],[5,'5 دقائق'],[10,'10 دقائق'],[30,'30 دقيقة']],localStorage.getItem('gm-refresh-min')||'0')
  +'<div class="gm-set-row"><span>بيانات محلية: '+keys+' مفتاحًا · '+(bytes/1024).toFixed(1)+' KB</span><button class="gm-set-mini" id="gmSetClearCache">مسح الكاش</button></div></div>'
@@ -2862,7 +2889,7 @@ function gmSettingsHTML(){
  +GM_FEATURED_COMPETITIONS.map((c,i)=>'<div class="gm-set-item'+(hid.includes(c.slug)?' off':'')+'"><span class="dot" style="background:'+c.color+'"></span><b>'+esc(c.ar)+'</b><button class="gm-set-mini" data-gm-feat-up="'+c.slug+'" aria-label="تقديم '+esc(c.ar)+'"'+(i===0?' disabled':'')+'>▲</button><button class="gm-set-mini" data-gm-feat-down="'+c.slug+'" aria-label="تأخير '+esc(c.ar)+'"'+(i===GM_FEATURED_COMPETITIONS.length-1?' disabled':'')+'>▼</button><button class="gm-set-mini" data-gm-feat-hide="'+c.slug+'" aria-pressed="'+hid.includes(c.slug)+'">'+(hid.includes(c.slug)?'إظهار':'إخفاء')+'</button></div>').join('')
  +'</div></div>'
  +'<div class="gm-set-sec"><h4>أقسام الرئيسية</h4>'
- +GM_HOME_SECTIONS.map(([k,label])=>{const on=home[k]!==false;return '<div class="gm-set-row"><span>'+label+'</span><button class="themebtn'+(on?' on':'')+'" data-gm-home-sec="'+k+'" aria-pressed="'+on+'">'+(on?'ظاهر':'مخفي')+'</button></div>'}).join('')
+ +GM_HOME_SECTIONS.map(([k,label])=>{const on=gmHomeSectionOn(k);return '<div class="gm-set-row"><span>'+label+'</span><button class="themebtn'+(on?' on':'')+'" data-gm-home-sec="'+k+'" aria-pressed="'+on+'">'+(on?'ظاهر':'مخفي')+'</button></div>'}).join('')
  +'</div>'
  +'<div class="gm-set-sec"><h4>الاكتشاف الذكي</h4>'
  +gmSetSelHTML('gm-discovery-filter','الفلتر الافتراضي',[['all','كل المقترحات'],['live','مباشر الآن'],['teams','فرقي'],['leagues','بطولاتي'],['soon','تبدأ قريبًا']],localStorage.getItem('gm-discovery-filter')||'all')
@@ -2900,7 +2927,7 @@ $('#gmSettingsBody')?.addEventListener('click',async e=>{
  const bg=t.closest('[data-gm-set-bg]');if(bg){applyBg(bg.dataset.gmSetBg,true);gmRenderSettings();toast('تم تغيير الخلفية');return}
  const lang=t.closest('[data-gm-set-lang]');if(lang){if(document.documentElement.lang!==lang.dataset.gmSetLang){try{localStorage.setItem('gm-language',lang.dataset.gmSetLang)}catch{}location.reload()}return}
  const tog=t.closest('[data-gm-set-toggle]');if(tog){const key=tog.dataset.gmSetToggle;const on=gmSetOn(key);try{localStorage.setItem(key,on?'off':'on')}catch{}
-  if(key==='gm-compact')applyCompact();else if(key==='gm-live-only'){gm105LiveOnly=!on;try{gm105SyncControls();gm105Grouped()}catch{}}
+  if(key==='gm-compact')applyCompact();else if(key==='gm-show-all-competitions'){try{gmSetRefreshAll();gm105RenderSearchHome();gm105RenderOnboard();gmRenderCompCards()}catch{}}else if(key==='gm-live-only'){gm105LiveOnly=!on;try{gm105SyncControls();gm105Grouped()}catch{}}
   else applyToggles();
   if(key==='gm-cal-notify'){const b=$('#calNotifyBtn');if(b)b.setAttribute('aria-pressed',!on?'true':'false');if(!on)try{checkCalNotifications()}catch{}}
   gmRenderSettings();toast(on?'تم الإيقاف':'تم التفعيل');return}
@@ -2921,7 +2948,7 @@ $('#gmSettingsBody')?.addEventListener('click',async e=>{
  const hide=t.closest('[data-gm-feat-hide]');if(hide){const slug=hide.dataset.gmFeatHide;let hid=gmFeaturedHidden();
   hid=hid.includes(slug)?hid.filter(x=>x!==slug):[...hid,slug];try{localStorage.setItem('gm-featured-hidden',JSON.stringify(hid))}catch{}
   gmSetRefreshAll();gmRenderSettings();toast(hid.includes(slug)?'تم إخفاؤها من المقدمة':'رجعت للمقدمة');return}
- const sec=t.closest('[data-gm-home-sec]');if(sec){const cfg=gmHomeSections();const k=sec.dataset.gmHomeSec;cfg[k]=cfg[k]===false?true:false;
+ const sec=t.closest('[data-gm-home-sec]');if(sec){const cfg=gmHomeSections();const k=sec.dataset.gmHomeSec;cfg[k]=!gmHomeSectionOn(k);
   try{localStorage.setItem('gm-home-sections',JSON.stringify(cfg))}catch{}gmApplyHomeSections();gmRenderSettings();return}
  const rmRem=t.closest('[data-gm-rm-reminder]');if(rmRem){gmRemindersSave(gmReminders().filter(r=>r.id!==rmRem.dataset.gmRmReminder));gmSetRefreshAll();gmRenderSettings();toast('تم إلغاء التذكير');return}
  if(t.closest('#gmSetClearReminders')){gmRemindersSave([]);gmSetRefreshAll();gmRenderSettings();toast('تم مسح كل التذكيرات');return}
