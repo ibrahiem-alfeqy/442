@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-bg="night">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rHf/8MyMzqumsf2QiW+QhagRQoU2JS4kS9Ro8MkhHNU=' 'sha256-kA7Zgq2A6mzQIe/bt3y1DfaWsiyoK8sDFIZxgkrxZc8=' 'sha256-vlh/loUiuuG+KJxGbsPK9njOFZYHj/+TM/rNFk+y7lg='; style-src 'self' 'unsafe-inline'; img-src 'self' https:; connect-src 'self' https://www.thesportsdb.com https://sportscore.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f1e"><meta name="description" content="442 Personal — لوحة متابعة رياضية شخصية"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><title>442 — عالمك الرياضي</title>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rHf/8MyMzqumsf2QiW+QhagRQoU2JS4kS9Ro8MkhHNU=' 'sha256-LOtiQStacd0S7al3i4CSbTtnSZJ0erN8HEO1S2L1Y+g=' 'sha256-2UdAjs/n3SZkctKtXs6TIZuWZiv/7ipQW+kFhxCWFVs='; style-src 'self' 'unsafe-inline'; img-src 'self' https:; connect-src 'self' https://www.thesportsdb.com https://sportscore.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f1e"><meta name="description" content="442 Personal — لوحة متابعة رياضية شخصية"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><title>442 — عالمك الرياضي</title>
 <script>try{var _t=localStorage.getItem('gm-theme'),_b=localStorage.getItem('gm-bg');if(['midnight','emerald','purple','crimson','gold','teal','sunset','black'].includes(_t))document.documentElement.dataset.theme=_t;if(['plain','night','sunset','pitch'].includes(_b))document.documentElement.dataset.bg=_b}catch(e){}</script>
 <style>
 
@@ -947,6 +947,7 @@ const GMIntel=(()=>{
   const home=String(g.home||'').toLowerCase(),away=String(g.away||'').toLowerCase();
   if(profile.teamNames&&(profile.teamNames.has(home)||profile.teamNames.has(away)))score+=60;
   if(profile.leagueNames&&profile.leagueNames.has(String(g.leagueName||'').toLowerCase()))score+=30;
+  const gmFr=gmFeaturedRank(g.leagueName);if(gmFr<999)score+=18-gmFr*0.4;
   if(g.status==='live')score+=25;
   else if(!['finished','result'].includes(g.status)){
    const k=kickoffMs(g),t=now||Date.now();
@@ -1003,7 +1004,42 @@ const GMPersonal={
  score:(g,profile,now)=>GMIntel.relevance(g,profile,now)};
 
 
-const leagueKeys={premier:['premier league','english premier'],laliga:['la liga','spanish'],saudi:['saudi','professional league'],egypt:['egypt','premier league'],ucl:['champions league','uefa champions']};
+/* Featured competitions (user list): always first in league filters,
+   top leagues, grouped matches and discovery relevance. Matching is by
+   source competition name (EN/AR aliases); a featured competition with
+   no matches in today's data is named as such, never faked. */
+const GM_FEATURED_COMPETITIONS=[
+ {slug:'egypt',label:'Egyptian Premier League',ar:'الدوري المصري',color:'#2cf59b',aliases:['egyptian premier league','egypt premier league','الدوري المصري'],match:/egyptian premier|egypt premier|egypt.*league|الدوري المصري/,exclude:/cup|كأس|confederation|champions|كونفدرالية/},
+ {slug:'premier',label:'English Premier League',ar:'الدوري الإنجليزي',color:'#c084fc',aliases:['premier league','english premier league','الدوري الإنجليزي'],match:/english premier|premier league|الدوري الإنجليزي|الدوري الانجليزي/,exclude:/egypt|saudi|scott|welsh|women|u21|مصري|سعودي/},
+ {slug:'laliga',label:'La Liga',ar:'الدوري الإسباني',color:'#ff3b57',aliases:['la liga','spanish la liga','الدوري الإسباني'],match:/la liga|الدوري الإسباني|الدوري الاسباني/,exclude:/segunda|la liga 2|women|femenina/},
+ {slug:'ligue1',label:'Ligue 1',ar:'الدوري الفرنسي',color:'#9d8cff',aliases:['ligue 1','الدوري الفرنسي'],match:/ligue 1|الدوري الفرنسي/,exclude:/ligue 2|women|féminine|feminine/},
+ {slug:'bundesliga',label:'Bundesliga',ar:'الدوري الألماني',color:'#ff2e63',aliases:['bundesliga','الدوري الألماني'],match:/bundesliga|الدوري الألماني|الدوري الالماني/,exclude:/2\.|bundesliga 2|austria|women|frauen/},
+ {slug:'saudi',label:'Saudi Pro League',ar:'الدوري السعودي',color:'#2cf5d8',aliases:['saudi pro league','saudi professional league','roshn saudi league','الدوري السعودي'],match:/saudi.*(pro|professional|league)|roshn|الدوري السعودي|دوري روشن/,exclude:/cup|king|كأس|first division/},
+ {slug:'ucl',label:'UEFA Champions League',ar:'دوري أبطال أوروبا',color:'#2ee6ff',aliases:['uefa champions league','champions league','دوري أبطال أوروبا'],match:/uefa champions league|champions league|دوري أبطال أوروبا|دوري ابطال اوروبا/,exclude:/caf|afc|africa|asia|women|youth|أفريقيا|افريقيا|آسيا|اسيا/},
+ {slug:'caf-cl',label:'CAF Champions League',ar:'دوري أبطال أفريقيا',color:'#ffb03d',aliases:['caf champions league','african champions league','دوري أبطال أفريقيا'],match:/caf champions league|african champions league|دوري أبطال أفريقيا|دوري ابطال افريقيا/},
+ {slug:'afc-cl',label:'AFC Champions League Elite',ar:'دوري أبطال آسيا',color:'#4d8dff',aliases:['afc champions league elite','afc champions league','دوري أبطال آسيا'],match:/afc champions league|دوري أبطال آسيا|دوري ابطال اسيا/,exclude:/two|acl ?2|afc cup/},
+ {slug:'europa',label:'UEFA Europa League',ar:'الدوري الأوروبي',color:'#ffa03d',aliases:['uefa europa league','europa league','الدوري الأوروبي'],match:/uefa europa league|europa league|الدوري الأوروبي|الدوري الاوروبي/,exclude:/conference|مؤتمر/},
+ {slug:'conference',label:'UEFA Conference League',ar:'دوري المؤتمر الأوروبي',color:'#7ee787',aliases:['uefa conference league','europa conference league','دوري المؤتمر الأوروبي'],match:/uefa conference league|europa conference league|conference league|دوري المؤتمر/},
+ {slug:'caf-conf',label:'CAF Confederation Cup',ar:'كأس الكونفدرالية الأفريقية',color:'#f5d02c',aliases:['caf confederation cup','confederation cup','كأس الكونفدرالية الأفريقية'],match:/caf confederation cup|confederation cup|كأس الكونفدرالية|كاس الكونفدرالية/},
+ {slug:'afc-cup',label:'AFC Cup / ACL Two',ar:'كأس الاتحاد الآسيوي',color:'#38bdf8',aliases:['afc cup','afc champions league two','كأس الاتحاد الآسيوي'],match:/afc cup|afc champions league two|acl ?2|كأس الاتحاد الآسيوي|كاس الاتحاد الاسيوي/},
+ {slug:'egypt-cup',label:'Egypt Cup',ar:'كأس مصر',color:'#34d399',aliases:['egypt cup','egyptian cup','كأس مصر'],match:/egypt cup|egyptian cup|كأس مصر|كاس مصر/,exclude:/super|سوبر/},
+ {slug:'fa-cup',label:'FA Cup',ar:'كأس إنجلترا',color:'#e879f9',aliases:['fa cup','english fa cup','كأس إنجلترا'],match:/\bfa cup\b|english fa cup|كأس إنجلترا|كاس انجلترا|كأس الاتحاد الإنجليزي/,exclude:/scott|welsh|women|youth/},
+ {slug:'copa-del-rey',label:'Copa del Rey',ar:'كأس ملك إسبانيا',color:'#fb7185',aliases:['copa del rey','كأس ملك إسبانيا'],match:/copa del rey|كأس ملك إسبانيا|كاس ملك اسبانيا|كأس إسبانيا|كاس اسبانيا/,exclude:/super|supercopa|سوبر/},
+ {slug:'coupe-de-france',label:'Coupe de France',ar:'كأس فرنسا',color:'#a5b4fc',aliases:['coupe de france','كأس فرنسا'],match:/coupe de france|كأس فرنسا|كاس فرنسا/,exclude:/ligue|super|trophée|trophee/},
+ {slug:'dfb-pokal',label:'DFB Pokal',ar:'كأس ألمانيا',color:'#fda4af',aliases:['dfb pokal','dfb-pokal','كأس ألمانيا'],match:/dfb[- ]?pokal|german cup|كأس ألمانيا|كاس المانيا/,exclude:/super|frauen|women/},
+ {slug:'saudi-king-cup',label:'Saudi King Cup',ar:'كأس الملك السعودي',color:'#5eead4',aliases:['saudi king cup','king cup saudi','كأس الملك السعودي'],match:/saudi king cup|king cup.*saudi|saudi.*king cup|custodian of the two holy mosques cup|كأس الملك.*السعود|كأس خادم الحرمين/}
+];
+const leagueKeys=Object.fromEntries(GM_FEATURED_COMPETITIONS.map(c=>[c.slug,c.aliases]));
+function gmFeaturedCompetition(name){try{const n=String(name||'').toLowerCase();
+ return GM_FEATURED_COMPETITIONS.find(c=>c.match.test(n)&&!(c.exclude&&c.exclude.test(n)))||null}catch{return null}}
+function gmFeaturedRank(name){const c=gmFeaturedCompetition(name);
+ return c?GM_FEATURED_COMPETITIONS.indexOf(c):999}
+function gmCompareLeagueNames(a,b){return gmFeaturedRank(a)-gmFeaturedRank(b)
+ ||String(a||'').localeCompare(String(b||''))}
+function gmSortLeagueEntries(entries){return [...entries].sort((x,y)=>
+ gmFeaturedRank(x[0])-gmFeaturedRank(y[0])||y[1]-x[1]||String(x[0]).localeCompare(String(y[0])))}
+window.GMFeatured={list:GM_FEATURED_COMPETITIONS,of:gmFeaturedCompetition,
+ rank:gmFeaturedRank,compare:gmCompareLeagueNames,sortEntries:gmSortLeagueEntries};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* v8.0.3: club crests + player photos. Real source URLs only (https); elegant initials fallback, never a fake crest/photo, never a broken image. */
 function initialsOf(name){const w=String(name||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return '?';const a=(w[0][0]||'');const b=w.length>1?(w[w.length-1][0]||''):'';return (a+b).toUpperCase()}
@@ -1023,7 +1059,7 @@ function localDate(){const d=new Date();return `${d.getFullYear()}-${String(d.ge
 function cacheKey(sport){return `gm-api-${state.date}-${sport}`}
 function shiftDate(days){const d=new Date(state.date+'T12:00:00');d.setDate(d.getDate()+days);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function fromEvent(e){return GMAdapters.thesportsdb.match(e,state.date,Date.now())||GMModels.match({id:'unknown',home:'الفريق الأول',away:'الفريق الثاني'},Date.now(),GM_TTL.fixtures)}
-function leagueSlug(name){const n=String(name||'').toLowerCase();if(n.includes('premier')&&n.includes('english'))return 'premier';if(n.includes('la liga')||n.includes('spanish'))return 'laliga';if(n.includes('saudi'))return 'saudi';if(n.includes('egypt'))return 'egypt';if(n.includes('champions league'))return 'ucl';return 'other'}
+function leagueSlug(name){const c=gmFeaturedCompetition(name);return c?c.slug:'other'}
 async function loadSport(sport,force=false){const key=cacheKey(sport);let saved=null;try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{}
  if(!force&&saved&&Array.isArray(saved.events)&&GMCore.cacheState(saved,15*60*1000,Date.now())==='fresh')return {games:GMAdapters.thesportsdb.matches(saved.events,state.date,saved.at),stale:false,at:saved.at,source:'TheSportsDB'};
  const url=`${API}/eventsday.php?d=${encodeURIComponent(state.date)}&s=${encodeURIComponent(sportMap[sport])}`;
@@ -1034,7 +1070,7 @@ async function loadMatches(force=false,manual=false){const token=++loadToken;if(
 function statusText(g){return g.status==='live'?'مباشر':g.status==='finished'?'انتهت':g.status==='result'?'نتيجة مسجلة':g.status==='postponed'?'مؤجلة':'قادمة'}
 function card(g){return `<article class="match" data-id="${esc(g.id)}" tabindex="0" aria-label="${esc(g.home)} ضد ${esc(g.away)} · ${esc(g.leagueName)} · ${gmNum(g.hs)===null?'':gmNum(g.hs)+' : '+gmNum(g.as)+' · '}${statusText(g)}"><div class="team home"><span class="teamname">${esc(g.home)}</span>${crestHTML(g.homeBadge,g.home)}<button class="star ${favorites.includes(g.id)?'on':''}" data-action="fav" aria-label="${favorites.includes(g.id)?'إزالة':'إضافة'} ${esc(g.home)} ضد ${esc(g.away)} ${favorites.includes(g.id)?'من':'إلى'} المفضلة" aria-pressed="${favorites.includes(g.id)}">${icon('star')}</button></div><div class="score"><strong>${gmNum(g.hs)===null?'–':gmNum(g.hs)} : ${gmNum(g.as)===null?'–':gmNum(g.as)}</strong><small class="${g.status==='live'?'live':''}">${statusText(g)}${liveMinuteHTML(g)}</small></div><div class="team away">${crestHTML(g.awayBadge,g.away)}<span class="teamname">${esc(g.away)}</span></div><div class="match-foot"><span class="mf leaguechip" style="--lc:${leagueColor(g.leagueName)}"><span class="dot"></span>${esc(g.leagueName)}${g.source==='SportScore'?' · SportScore':''}</span>${countdownHTML(g)}<span class="mf">${icon('clock')}${esc(g.time)}${g.venue?' · '+esc(g.venue):''}<button class="sharebtn" data-action="share" aria-label="مشاركة نتيجة ${esc(g.home)} ضد ${esc(g.away)}">${icon('upload')}</button><button class="sharebtn remindbtn ${gmHasReminder(g.id)?'on':''}" data-action="remind" aria-pressed="${gmHasReminder(g.id)}" aria-label="تذكير قبل مباراة ${esc(g.home)} ضد ${esc(g.away)}">${icon('bell')}</button><button class="sharebtn" data-action="open" aria-label="تفاصيل مباراة ${esc(g.home)} ضد ${esc(g.away)}">${icon('chart')}</button></span></div></article>`}
 function filtered(){return games.filter(g=>(state.sport==='all'||g.sport===sportMap[state.sport].toLowerCase())&&(state.league==='all'||g.leagueName===state.league)&&(state.status==='all'||(state.status==='favorites'?favorites.includes(g.id):(state.status==='finished'?(g.status==='finished'||g.status==='result'):g.status===state.status)))&&(`${g.home} ${g.away} ${g.leagueName}`.toLowerCase().includes(state.query.toLowerCase())))}
-let gmShowAllMatches=false;function render(){const arr=filtered();const shown=gmShowAllMatches?arr:arr.slice(0,150);$('#matches').innerHTML=arr.length?shown.map(card).join('')+(arr.length>shown.length?'<div class="empty">عُرضت أول '+shown.length+' من '+arr.length+' مباراة للحفاظ على السلاسة. <button class="actionbtn" data-gm-show-all="1">عرض الكل</button></div>':''):'<div class="empty">لا توجد مباريات متاحة تطابق اختيارك اليوم.</div>';$('#liveCount').textContent=games.filter(g=>g.status==='live').length;$('#favCount').textContent=favoriteTeams.length;const fav=allFavoriteGames();$('#favoriteMatches').innerHTML=fav.map(card).join('')||'<div class="empty">لا توجد مباريات مفضلة ظاهرة في بيانات اليوم. ستظل اختياراتك محفوظة.</div>';const groups={};games.forEach(g=>groups[g.leagueName]=(groups[g.leagueName]||0)+1);$('#leagueList').innerHTML=Object.entries(groups).slice(0,8).map(([n,c])=>`<div class="league" style="border-inline-start-color:${leagueColor(n)}">${crestHTML((games.find(g=>g.leagueName===n)||{}).leagueBadge,n)}<div><b>${esc(n)}</b><small>${c} مباراة اليوم</small></div></div>`).join('')||'<div class="empty">لا توجد بطولات متاحة اليوم.</div>';$('#leagueCount').textContent=Object.keys(groups).length;renderSavedTeams();renderFavWidget();gmRenderWorld();const leagueMeta=new Map();games.forEach(g=>{if(g.leagueId&&!leagueMeta.has(g.leagueName))leagueMeta.set(g.leagueName,{id:g.leagueId,sport:g.sport})});$('#leagueDetails').innerHTML=Object.entries(groups).map(([n,c])=>{const meta=leagueMeta.get(n);return `<div class="newsitem">${crestHTML((games.find(g=>g.leagueName===n)||{}).leagueBadge,n,'lg')}<div class="grow"><b>${esc(n)}</b><small>${c} مباراة ضمن بيانات التاريخ المحدد</small>${meta&&meta.sport==='soccer'?`<div class="league-actions"><button class="actionbtn" data-standings-id="${esc(meta.id)}" data-standings-name="${esc(n)}">${icon('chart')}عرض جدول الترتيب</button><button class="actionbtn" data-scorers-name="${esc(n)}">${icon('target')}الهدافون</button><button class="actionbtn" data-comp-id="${esc(meta.id)}" data-comp-name="${esc(n)}">${icon('trophy')}مركز البطولة</button></div>`:''}</div></div>`}).join('')||'<div class="empty">لا توجد بيانات بطولات لهذا التاريخ.</div>';$('#leagueDetails').querySelectorAll('[data-standings-id]').forEach(btn=>btn.addEventListener('click',()=>loadStandingsV8(btn.dataset.standingsId,btn.dataset.standingsName)));$('#leagueDetails').querySelectorAll('[data-scorers-name]').forEach(btn=>btn.addEventListener('click',()=>loadTopScorers(btn.dataset.scorersName)));$('#leagueDetails').querySelectorAll('[data-comp-name]').forEach(btn=>btn.addEventListener('click',()=>gmOpenCompetition(btn.dataset.compId,btn.dataset.compName)));const chips=['<button class="'+(state.league==='all'?'active':'')+'" data-league="all"><svg class="ic " aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4.5A2.5 2.5 0 0 0 7 11M17 6h2.5A2.5 2.5 0 0 1 17 11"/></svg>كل البطولات</button>',...Object.keys(groups).map(n=>`<button class="${state.league===n?'active':''}" data-league="${esc(n)}" style="--lc:${leagueColor(n)}"><span class="dot"></span>${esc(n)}</button>`)];$('#leagues').innerHTML=chips.join('');}
+let gmShowAllMatches=false;function render(){const arr=filtered();const shown=gmShowAllMatches?arr:arr.slice(0,150);$('#matches').innerHTML=arr.length?shown.map(card).join('')+(arr.length>shown.length?'<div class="empty">عُرضت أول '+shown.length+' من '+arr.length+' مباراة للحفاظ على السلاسة. <button class="actionbtn" data-gm-show-all="1">عرض الكل</button></div>':''):'<div class="empty">لا توجد مباريات متاحة تطابق اختيارك اليوم.</div>';$('#liveCount').textContent=games.filter(g=>g.status==='live').length;$('#favCount').textContent=favoriteTeams.length;const fav=allFavoriteGames();$('#favoriteMatches').innerHTML=fav.map(card).join('')||'<div class="empty">لا توجد مباريات مفضلة ظاهرة في بيانات اليوم. ستظل اختياراتك محفوظة.</div>';const groups={};games.forEach(g=>groups[g.leagueName]=(groups[g.leagueName]||0)+1);const gmLeagueEntries=gmSortLeagueEntries(Object.entries(groups));const gmMissingFeatured=GM_FEATURED_COMPETITIONS.filter(c=>!Object.keys(groups).some(n=>{const f=gmFeaturedCompetition(n);return f&&f.slug===c.slug}));$('#leagueList').innerHTML=(gmLeagueEntries.slice(0,12).map(([n,c])=>`<div class="league" style="border-inline-start-color:${leagueColor(n)}">${crestHTML((games.find(g=>g.leagueName===n)||{}).leagueBadge,n)}<div><b>${esc(n)}</b><small>${c} مباراة اليوم</small></div></div>`).join('')||'<div class="empty">لا توجد بطولات متاحة اليوم.</div>')+(gmMissingFeatured.length?'<div class="sub">بطولات مميزة بلا مباريات في بيانات اليوم: '+gmMissingFeatured.map(c=>esc(c.ar)).join(' · ')+'</div>':'');$('#leagueCount').textContent=Object.keys(groups).length;renderSavedTeams();renderFavWidget();gmRenderWorld();const leagueMeta=new Map();games.forEach(g=>{if(g.leagueId&&!leagueMeta.has(g.leagueName))leagueMeta.set(g.leagueName,{id:g.leagueId,sport:g.sport})});$('#leagueDetails').innerHTML=gmLeagueEntries.map(([n,c])=>{const meta=leagueMeta.get(n);return `<div class="newsitem">${crestHTML((games.find(g=>g.leagueName===n)||{}).leagueBadge,n,'lg')}<div class="grow"><b>${esc(n)}</b><small>${c} مباراة ضمن بيانات التاريخ المحدد</small>${meta&&meta.sport==='soccer'?`<div class="league-actions"><button class="actionbtn" data-standings-id="${esc(meta.id)}" data-standings-name="${esc(n)}">${icon('chart')}عرض جدول الترتيب</button><button class="actionbtn" data-scorers-name="${esc(n)}">${icon('target')}الهدافون</button><button class="actionbtn" data-comp-id="${esc(meta.id)}" data-comp-name="${esc(n)}">${icon('trophy')}مركز البطولة</button></div>`:''}</div></div>`}).join('')||'<div class="empty">لا توجد بيانات بطولات لهذا التاريخ.</div>';$('#leagueDetails').querySelectorAll('[data-standings-id]').forEach(btn=>btn.addEventListener('click',()=>loadStandingsV8(btn.dataset.standingsId,btn.dataset.standingsName)));$('#leagueDetails').querySelectorAll('[data-scorers-name]').forEach(btn=>btn.addEventListener('click',()=>loadTopScorers(btn.dataset.scorersName)));$('#leagueDetails').querySelectorAll('[data-comp-name]').forEach(btn=>btn.addEventListener('click',()=>gmOpenCompetition(btn.dataset.compId,btn.dataset.compName)));const chips=['<button class="'+(state.league==='all'?'active':'')+'" data-league="all"><svg class="ic " aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4.5A2.5 2.5 0 0 0 7 11M17 6h2.5A2.5 2.5 0 0 1 17 11"/></svg>كل البطولات</button>',...gmLeagueEntries.map(([n])=>`<button class="${state.league===n?'active':''}" data-league="${esc(n)}" style="--lc:${leagueColor(n)}"><span class="dot"></span>${esc(n)}</button>`)];$('#leagues').innerHTML=chips.join('');}
 function toggleFav(id){const adding=!favorites.includes(id);favorites=adding?[...favorites,id]:favorites.filter(x=>x!==id);localStorage.setItem('gm-favs',JSON.stringify(favorites));
  try{const snaps=favSnapshots();if(adding){const g=liveGames.find(x=>x.id===id)||games.find(x=>x.id===id);if(g&&g.source==='SportScore')snaps[id]=g}else delete snaps[id];localStorage.setItem('gm-fav-ss',JSON.stringify(snaps))}catch{}
  render();renderLive();toast('تم تحديث المفضلة')}
@@ -1311,8 +1347,8 @@ function bindThemePickers(){
 }
 
 /* v8.0.4 features */
-function leagueColor(name){const n=String(name||'').toLowerCase();
- if(/premier league|english premier/.test(n)&&!/egypt/.test(n))return '#c084fc';
+function leagueColor(name){const gmFc=gmFeaturedCompetition(name);if(gmFc)return gmFc.color;
+ const n=String(name||'').toLowerCase();
  if(/la liga|spanish/.test(n))return '#ff3b57';
  if(/egypt/.test(n))return '#2cf59b';
  if(/champions league|uefa/.test(n))return '#2ee6ff';
@@ -2394,6 +2430,8 @@ const GMDiscovery=(()=>{
   if(profile.matchIds.has(String(g.id))){s+=100;reasons.push('مباراة مفضلة عندك')}
   if(GMPersonal.isMyTeam(g,profile)){s+=60;reasons.push('فيها فريق تتابعه')}
   if(GMPersonal.isMyLeague(g,profile)){s+=30;reasons.push('من بطولة تهمك')}
+  const gmFeat=gmFeaturedCompetition(g.leagueName);
+  if(gmFeat){s+=28-GM_FEATURED_COMPETITIONS.indexOf(gmFeat)*0.5;reasons.push('من بطولاتك المميزة: '+gmFeat.ar)}
   if(kick&&kick>t&&kick-t<=3*3600000&&g.status!=='live'){s+=25;reasons.push('تبدأ خلال 3 ساعات')}
   else if(kick&&kick>t&&kick-t<=24*3600000&&g.status!=='live'){s+=10;reasons.push('اليوم أو غدًا')}
   if(['finished','result'].includes(g.status)){s-=20;if(!reasons.length)reasons.push('انتهت حديثًا في بياناتك')}
@@ -2438,7 +2476,7 @@ const GMReports=(()=>{
   });
   const byLeague={};
   for(const g of (pool||[]))if(g.leagueName)byLeague[g.leagueName]=(byLeague[g.leagueName]||0)+1;
-  const competitionDistribution=Object.entries(byLeague).map(([league,matches])=>({league,matches})).sort((a,b)=>b.matches-a.matches);
+  const competitionDistribution=Object.entries(byLeague).map(([league,matches])=>({league,matches})).sort((a,b)=>gmFeaturedRank(a.league)-gmFeaturedRank(b.league)||b.matches-a.matches);
   const gaps=[];
   if(!finished.length)gaps.push('لا نتائج منتهية في البيانات المحملة لهذه الفترة');
   if(!profile.teams.length)gaps.push('لا فرق متابَعة بعد، فلا سجل فوز/تعادل/خسارة شخصي');
@@ -2488,7 +2526,7 @@ function gm105Grouped(){
  const groups=new Map();
  for(const g of shown){const k=g.leagueName||'بطولة غير محددة';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(g)}
  const followed=new Set(GMPersonal.favoriteLeagues().map(l=>l.name.toLowerCase()));
- host.innerHTML=[...groups.entries()].map(([name,list])=>{
+ host.innerHTML=[...groups.entries()].sort((a,b)=>gmCompareLeagueNames(a[0],b[0])).map(([name,list])=>{
   const on=followed.has(name.toLowerCase());
   return '<div class="gm105-grouphead">'+crestHTML((list[0]||{}).leagueBadge,name,'mini')+'<span>'+esc(name)+'</span><span class="sub">'+list.length+' مباراة</span>'
    +'<button data-gm105-follow-league="'+esc(name)+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'" aria-label="تابع البطولة '+esc(name)+'">'+icon('star')+(on?'إلغاء متابعة البطولة':'تابع البطولة')+'</button></div>'
@@ -2543,7 +2581,7 @@ function gm105RenderSearchHome(){
  const host=$('#gmSearchHome');if(!host)return;
  const pool=gm105Pool();
  const countBy=fn=>{const m=new Map();for(const g of pool){for(const n of fn(g))if(n)m.set(n,(m.get(n)||0)+1)}return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0])};
- const leagues=countBy(g=>[g.leagueName]),teams=countBy(g=>[g.home,g.away]);
+ const leagues=[...new Set(pool.map(g=>g.leagueName).filter(Boolean))].sort(gmCompareLeagueNames).slice(0,6),teams=countBy(g=>[g.home,g.away]);
  const players=GMPersonal.favoritePlayers().map(p=>p.name).slice(0,6);
  const col=(title,list)=>'<div><h4>'+title+'</h4>'+(list.length?list.map(n=>'<button data-gm105-search-q="'+esc(n)+'">'+esc(n)+'</button>').join(''):'<div class="sub">غير متاح بعد</div>')+'</div>';
  host.innerHTML='<div class="picklabel">بحث حديث</div>'
@@ -2559,7 +2597,7 @@ function gm105OnboardOptions(){
   if(g.away&&!teams.has(g.away))teams.set(g.away,{name:g.away,badge:g.awayBadge,league:g.leagueName});
   if(g.leagueName&&!leagues.has(g.leagueName))leagues.set(g.leagueName,{name:g.leagueName,badge:g.leagueBadge});
  }
- return {teams:[...teams.values()].slice(0,24),leagues:[...leagues.values()].slice(0,24)};
+ return {teams:[...teams.values()].slice(0,24),leagues:[...leagues.values()].sort((a,b)=>gmCompareLeagueNames(a.name,b.name)).slice(0,24)};
 }
 function gm105RenderOnboard(){
  const host=$('#gmOnboard');if(!host)return;
