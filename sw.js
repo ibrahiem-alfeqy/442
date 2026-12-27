@@ -1,4 +1,4 @@
-const CACHE = 'goalmax-personal-v10-11';
+const CACHE = 'goalmax-personal-v10-12';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install', event => {
   // cache:'reload' bypasses the HTTP cache so a new deploy is never masked
